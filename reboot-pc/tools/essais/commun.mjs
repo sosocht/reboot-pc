@@ -5,6 +5,12 @@ const pw = d => { try { return fs.readdirSync(d).filter(x => /^chromium-\d/.test
 export const CHROME = process.env.CHROME || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser',...pw('/opt/pw-browsers'),...pw(os.homedir()+'/.cache/ms-playwright')].find(f => fs.existsSync(f));
 if (!CHROME) { console.error('Chrome introuvable : donne son chemin dans CHROME=…'); process.exit(1); }
 export const GPU = MAC ? ['--use-angle=metal','--enable-gpu'] : ['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'];
+// Three.js : pris dans node_modules quand il y est (dans le cloud, jsdelivr est bloqué), sinon sur internet comme le vrai jeu
+const CDN = fs.readFileSync(path.join(JEU,'index.html'),'utf8').match(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@([\d.]+)\//), TROIS = path.join(JEU,'node_modules/three');
+const ici = fs.existsSync(TROIS) && JSON.parse(fs.readFileSync(path.join(TROIS,'package.json'),'utf8')).version === CDN[1];
+export const MOTIFS = ['https://jeu.test/*', ...(ici ? [CDN[0]+'*'] : [])].map(urlPattern => ({ urlPattern }));
+export const fichier = (url, R=JEU) => { if (url.startsWith(CDN[0])) return path.join(TROIS, decodeURIComponent(url.slice(CDN[0].length))); const p = decodeURIComponent(new URL(url).pathname); return path.join(R, p === '/' ? 'index.html' : p); };
+export const LIBRE = { name:'access-control-allow-origin', value:'*' };
 export const sortie = nom => { const d = path.join(process.env.ESSAIS||path.join(os.tmpdir(),'reboot-essais'),nom); fs.mkdirSync(d,{recursive:true}); return d; };
 // PARTIE=fichier.json : essaie avec l'état d'une vraie partie (copie, à ne jamais mettre dans le dépôt)
 export async function partie(R=JEU) {

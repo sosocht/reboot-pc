@@ -24,6 +24,7 @@ Deux personnes, dont Sofian, qui joue. Réponds en français simple, en le tutoy
 
 ## Vérifier
 Dans `reboot-pc/` : `node --test --test-timeout=60000 tests/*.test.mjs` (139 tests), puis les essais de `tools/essais/` (README, « Vérifier »). Regarde les photos. Dis honnêtement ce qui n'a pas été testé.
+Dans le cloud, une fois par session, avant les essais 3D (jsdelivr y est bloqué) : `cd reboot-pc && npm i --no-save --no-package-lock three@0.187.0`. Sans carte graphique, tout est lent (environ 1 image par seconde) : `rayon.mjs` passe, `robot.mjs` dépasse 9 minutes.
 
 ## Mettre à jour le jeu en ligne
 Artifact « REBOOT PC », slug `7d7f1957-2694-4176-8ec4-3ea83bc26acc`, https://claude.ai/artifact/GVpNXeSxmqvaK2X5mrsm23. Il est public, réglé par les utilisateurs : ne touche pas au partage.
