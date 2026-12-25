@@ -1,0 +1,54 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Test établi</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/hud.css"><link rel="stylesheet" href="/css/menu.css"><link rel="stylesheet" href="/css/dialogs.css"><link rel="stylesheet" href="/css/bench.css"><link rel="stylesheet" href="/css/picker.css"><link rel="stylesheet" href="/css/inspect.css"><link rel="stylesheet" href="/css/dream.css"><link rel="stylesheet" href="/css/desk.css"><link rel="stylesheet" href="/css/skin.css"><link rel="stylesheet" href="/css/radio.css"><link rel="stylesheet" href="/css/place.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<body>
+<script type="module">
+// Établi seul : vrai garage, vrai personnage, faux jeu minimal. ?fault=ramloose|dust|os|badssd|rgb|build
+// Console : await setup('dust') ; await press('blgpu',2) ; await step(1) ; cam(x,y,z,tx,ty,tz)
+import * as THREE from 'three';
+const html = await (await fetch('/index.html')).text(), doc = new DOMParser().parseFromString(html,'text/html');
+doc.querySelectorAll('script').forEach(e => e.remove()); document.body.innerHTML = doc.body.innerHTML; for (const id of ['loading','menu','hud']) document.getElementById(id).hidden = true;
+const [{ loadAssets, envTexture, ready }, { makeMaterials, setAniso }, { Garage, BENCH }, { Input }, { Player }, { Bench }, { PCView }, { Monitor }, Mo, R, O, { CATALOG }, { newState }, tw, { UI, $ }, { Inspector }, { logoURL }] = await Promise.all(
+  ['/js/core/assets.js','/js/world/textures.js','/js/world/garage.js','/js/player/input.js','/js/player/controller.js','/js/assembly/bench.js','/js/assembly/pcview.js','/js/assembly/monitor.js','/js/assembly/models.js','/js/assembly/rules.js','/js/shop/orders.js','/js/data/catalog.js','/js/core/state.js','/js/core/tween.js','/js/ui/ui.js','/js/ui/inspect.js','/js/assembly/brands.js'].map(m => import(m)));
+const canvas = document.createElement('canvas'); canvas.id = 'view'; document.body.prepend(canvas);
+const r = new THREE.WebGLRenderer({ canvas, antialias:true, preserveDrawingBuffer:true }); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; setAniso(4);
+const g = window.game = { renderer:r, time:0, mode:'world', thumbs:{}, ui:new UI() };
+const scene = g.scene = new THREE.Scene(), camera = g.camera = new THREE.PerspectiveCamera(64,1,.03,90);
+await loadAssets(4, () => {}); g.env = new THREE.PMREMGenerator(r).fromEquirectangular(envTexture()).texture; scene.environment = g.env;
+const M = await makeMaterials(async () => {}); g.garage = new Garage(scene, M, { shadows:true, shadowSize:1024 });
+g.monitor = new Monitor(scene, BENCH.screen); g.input = new Input(canvas); g.player = new Player(scene, camera, g.input, g.garage.colliders, false);
+g.studio = () => { const s = new THREE.Scene(); s.environment = g.env; s.environmentIntensity = 1.15; for (const [c,i,x,y,z] of [['#fff4e4',2.6,.6,1,1.1],['#bcd0ff',1.5,-1.2,.35,.4]]) { const d = new THREE.DirectionalLight(c,i); d.position.set(x,y,z); s.add(d); } return s; };
+{ const S = 192, s = g.studio(), c = new THREE.PerspectiveCamera(24,1,.01,10), led = new THREE.MeshStandardMaterial({ color:'#9fb6ff' }); r.setSize(S,S,false); r.setClearColor(0,0);
+  for (const id of [...Object.keys(CATALOG),'paste','cables']) { const slot = CATALOG[id]?.slot || id, o = Mo.showPart(slot,id,led); s.add(o); c.position.set(-.4,.35,1).normalize().multiplyScalar(o.userData.r*4.7); c.lookAt(0,0,0); r.render(s,c); g.thumbs[id] = canvas.toDataURL(); s.remove(o); } }
+g.thumb = id => g.thumbs[id]; g.bench = new Bench(g); g.inspect = new Inspector(g);
+g.adviseFor = id => null; g.order = b => b?.order ? g.state.orders.find(o => o.id===b.order) : null;
+g.bought = () => { g.log.push('bought'); }; g.saveNow = () => {}; g.goals = () => {}; g.log = [];
+g.leaveBench = () => { g.mode = 'world'; g.view?.remove(g.bench.driver, g.bench.tube); g.bench.cords(false); g.log.push('leave'); };
+g.pickUp = () => { g.state.held = g.state.build; g.state.build = null; g.mode = 'world'; g.log.push('pickUp'); };
+g.player.setView('fp');
+await ready(() => {});
+g.garage.renovate?.(newState()); g.garage.setPower?.(true); g.garage.setDoor?.(1);
+const resize = () => { g.w = innerWidth; g.h = innerHeight; r.setPixelRatio(Math.min(devicePixelRatio,1.5)); r.setSize(g.w,g.h,false); camera.aspect = g.w/g.h; camera.updateProjectionMatrix(); };
+addEventListener('resize', resize); resize();
+const project = p => { const v = p.clone().project(camera); return { x:(v.x*.5+.5)*g.w, y:(-v.y*.5+.5)*g.h, ok:v.z<1 && Math.abs(v.x)<1.02 && Math.abs(v.y)<1.02 }; };
+g.update = dt => { g.time += dt; tw.updateTweens(dt); g.garage.update(dt,g.time); g.view?.update(dt); if (g.inspect.open) return g.inspect.update(dt); if (g.mode==='bench' && g.bench.active) { const off = Math.round(g.h*(g.bench.phase==='test'?(g.w<720?.12:0):.085)); camera.setViewOffset(g.w,g.h,0,off,g.w,g.h); g.bench.update(dt,g.time); camera.updateMatrixWorld(); g.ui.placeSpots(project); } };
+window.draw = () => g.inspect.open ? r.render(g.inspect.scene,g.inspect.cam) : r.render(scene,camera);
+// boutons de la page : mêmes branchements que main.js
+const on = (id,f) => $(id).addEventListener('click', f), B = g.bench;
+on('bExit', () => B.exit()); on('bRemove', () => B.toggleRemove()); on('bTest', () => B.goTest()); on('bBack', () => B.backToBuild()); on('bPack', () => B.pack()); g.ui.onPick = s => B.pick(s); on('pickClose', () => g.ui.picker(null)); on('pcinfoTog', () => $('pcinfo').classList.toggle('shut'));
+let manual = false, last = performance.now(); r.setAnimationLoop(t => { const dt = Math.min(.05,(t-last)/1000); last = t; if (!manual) { g.update(dt); draw(); } });
+window.step = async s => { manual = true; for (let i=0;i<s*30;i++) { g.update(1/30); if (i%3===0) await new Promise(f => setTimeout(f)); } draw(); };
+window.auto = () => manual = false;
+window.press = async (id,s=1) => { const x = B.spots.find(q => q.id===id); if (!x) throw Error('pas de repère '+id+' dans '+B.spots.map(q => q.id)); if (x.hold) x.down = true; else x.run(); await step(s); };
+window.cam = (x,y,z,tx,ty,tz,fov=40) => { manual = true; camera.clearViewOffset(); camera.fov = fov; camera.position.set(x,y,z); camera.lookAt(tx,ty,tz); camera.updateProjectionMatrix(); draw(); };
+let seed = .37; const rnd = () => (seed = (seed*9301+.49297)%1);
+window.setup = async (fault='build', o={}) => {
+  if (B.active) { B.active = false; B.busy = false; B.quiet(); g.player.hands(null); g.ui.bench(false); g.ui.spots([]); g.ui.result(null); g.ui.picker(null); g.view?.remove(B.driver,B.tube); }
+  g.view?.removeFromParent(); g.log = []; const s = g.state = newState(); s.power = true; s.door = true; s.rep = 500; Object.assign(s, o.state || {});
+  let b; if (fault==='build') { const x = O.newOrder(s, rnd, o.tpl || 'gamer'); x.state = 'open'; s.orders.push(x); b = O.makeBuild(o.ref || ['zenix_h5','azuro_b650','amdor_r5','calme_tower','kingstar_d5','sumsang_1t','corsaro_750','amdor_78','zenix_f120']); b.order = x.id; }
+  else { const x = O.newRepair(s, rnd, fault); s.orders.push(x); b = x.build; delete x.build; b.order = x.id; if (o.only) { b.dust = fault==='dust'?1:0; } }
+  if (o.open !== false) b.panel = false; o.tweak?.(b);
+  s.build = b; g.view = new PCView(b); scene.add(g.view); B.holdK = {}; B.pose(0); g.player.pos.set(-1,0,-2.2); g.player.face = Math.PI; g.mode = 'bench'; B.enter(); await step(1.8); return b;
+};
+await setup(new URLSearchParams(location.search).get('fault') || 'build'); window.auto(); window.ok = true;
+</script></body></html>

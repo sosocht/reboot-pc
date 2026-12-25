@@ -1,0 +1,3 @@
+// Mesure le coût d'une image : à charger dans la console de l'aperçu
+window.perf = (N=60) => { const g=game, gl=g.renderer.getContext(), px=new Uint8Array(4), sync=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px), run=f=>{ sync(); const a=performance.now(); for(let i=0;i<N;i++){ g.time+=.016; g.update(.016); f(); } sync(); return +((performance.now()-a)/N).toFixed(1); };
+  const post=run(()=>g.composer.render(.016)), plain=run(()=>g.renderer.render(g.scene,g.camera)); g.renderer.render(g.scene,g.camera); const i=g.renderer.info; return { post, plain, calls:i.render.calls, ktri:Math.round(i.render.triangles/1000), textures:i.memory.textures, size:g.renderer.domElement.width+'x'+g.renderer.domElement.height }; };

@@ -1,0 +1,13 @@
+// Partie de démonstration : magasin au maximum, PC d'exception partout. Seulement avec ?test=… : la vraie partie n'est jamais touchée.
+window.demo=async()=>{if(!new URLSearchParams(location.search).get('test'))throw Error('jamais sur la vraie partie');
+ const S=await import('/js/core/state.js'),O=await import('/js/shop/orders.js'),{UPGRADES}=await import('/js/data/upgrades.js'),{CATALOG}=await import('/js/data/catalog.js'),{GOODS}=await import('/js/data/goods.js'),{DECOR}=await import('/js/data/decor.js');
+ window.OO=O;(0,eval)(await(await fetch('/tests/elite.js')).text());
+ const up={},stock={};for(const k in UPGRADES)up[k]=1;for(const k in CATALOG)if(CATALOG[k].slot!=='case')stock[k]=3;
+ const pc=i=>{const b=elite(i);b.price=Math.round(O.sellPrice?.(b)||0)||undefined;if(!b.price)delete b.price;return b};
+ const st={...S.newState(),power:true,door:true,money:250000,rep:600,day:30,hour:11,up,use:{clean:'clean',front:'luxe',wall:'wall_dark',floor:'floor_marble',light:'light_rail',desk:'desk_luxe',bench:'bench_pro',store:'shelf_big',room:'showroom'},stock,cases:['vertex_orla','zenix_pano_w','vertex_prisme'],goods:Object.fromEntries(Object.keys(GOODS).map(k=>[k,6])),build:elite(0),win:[elite(2),elite(4)],shelf:[null,null,null,null,null,null],goals:{power:1,door:1,case:1,build:1,test:1,shelf:1,sell:1,fix:1},stats:{tests:40,built:38,sold:35,fixed:22,orders:30,goods:80,earned:180000},team:[{role:'seller',wage:70,name:'Malik'},{role:'stock',wage:60,name:'Jonas'},{role:'tech',wage:120,name:'Bruno'}],nid:900,player:{x:-.9,z:-1.2,yaw:0}};
+ game.load(S.migrate(JSON.parse(JSON.stringify(st))));const s=game.state,P=game.placer||Object.values(game).find(x=>x&&typeof x.reason==='function'&&x.start);
+ const put=(id,rooms,rs)=>{for(const R of rooms){for(let x=R[0];x<=R[1];x+=.25)for(let z=R[2];z<=R[3];z+=.25)for(const r of rs)if(!P.reason(id,x,z,r)){const d={uid:s.nid++,id,x,z,r,charm:DECOR[id].charm||0};if(DECOR[id].pc)d.pc=null;if(DECOR[id].slots)d.items=[];s.deco.push(d);return d}}return null};
+ const SH=[[-10,-5.6,-2.8,2.6]],MA=[[-3.8,3.8,-2.8,2.8]],out=[];
+ const t=[[-9.6,-9,-1.6,2],[-7.6,-7,-1.6,2],[-6,-5.4,-1.6,2]].map(r=>put('table_pc',[r],[0,2,1,3]));t.forEach((d,i)=>{if(d)d.pc=elite([1,3,4][i]);out.push(!!d)});
+ for(const[id,rooms,rs]of[['setup_game',SH,[0,1,3,2]],['arcade',SH,[0,1,3]],['stand_wall',SH,[0,1,3]],['stand_goods',[...SH,...MA],[1,0,3]],['sofa',[...MA,...SH],[1,0,3]],['plant',MA,[0]],['plant',SH,[0]],['lamp',[...SH,...MA],[0]],['rug',SH,[0]]]){const d=put(id,rooms,rs);if(d?.items){const k=Object.keys(GOODS);for(let i=0;i<DECOR[id].slots;i++)d.items.push(k[i%k.length])}out.push(id+' '+(d?d.x.toFixed(1)+','+d.z.toFixed(1):'non'))}
+ const c=JSON.parse(JSON.stringify(s));game.load(c);await game.saveNow();return out};

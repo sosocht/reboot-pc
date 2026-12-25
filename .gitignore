@@ -1,0 +1,7 @@
+.DS_Store
+.claude/
+node_modules/
+# ancienne copie de travail du Mac, identique à reboot-pc/
+reboot-next/
+# jamais de vraie partie dans le dépôt
+*.partie.json

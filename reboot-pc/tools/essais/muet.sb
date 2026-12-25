@@ -1,0 +1,8 @@
+(version 1)
+(allow default)
+; aucun son dans les enceintes du joueur : ni bip systeme, ni sortie audio
+(deny mach-lookup
+  (global-name "com.apple.audio.SystemSoundServer-OSX")
+  (global-name "com.apple.audio.audiohald")
+  (global-name "com.apple.audio.coreaudiod")
+  (global-name "com.apple.audio.AudioComponentRegistrar"))

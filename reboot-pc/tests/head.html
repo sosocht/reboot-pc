@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><title>Tête</title><style>body{margin:0;background:#888}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type=module>
+import * as THREE from 'three'; import { loadAssets, envTexture, ready } from '/js/core/assets.js'; import { Avatar } from '/js/player/avatar.js';
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.toneMapping=THREE.ACESFilmicToneMapping; document.body.append(r.domElement); await loadAssets(8);
+const {personTextures}=await import('/js/core/assets.js');personTextures();await ready(); const s=new THREE.Scene(); s.background=new THREE.Color('#7d828c'); s.environment=new THREE.PMREMGenerator(r).fromEquirectangular(envTexture()).texture; s.environmentIntensity=.7; const d=new THREE.DirectionalLight('#fff',2.6); d.position.set(1,1.6,2); s.add(d); const e=new THREE.DirectionalLight('#bcd0ff',1.2); e.position.set(-2,1,-1); s.add(e);
+window.T=THREE; window.R=r; window.S=s; window.looks=await import('/js/player/looks.js').catch(e=>(console.error(e),null));
+// planche : chaque look sous plusieurs angles
+window.sheet=async(list,{angles=[0,.8,1.57,3.14],y=1.66,d=1.0,h=300,w=260,fov=24}={})=>{ r.setSize(w*angles.length*Math.max(1,Math.ceil(list.length/3)),h*Math.min(3,list.length)); r.setScissorTest(true); const c=new THREE.PerspectiveCamera(fov,w/h,.05,20); for(let i=0;i<list.length;i++){ const a=new Avatar(); await ready(); if(list[i]&&looks) looks.dress(a,list[i]); s.add(a); a.update(.016,0); a.updateMatrixWorld(true); const col=Math.floor(i/3),row=i%3; angles.forEach((t,k)=>{ c.position.set(Math.sin(t)*d,y,Math.cos(t)*d); c.lookAt(0,y,0); const X=(col*angles.length+k)*w,Y=(Math.min(3,list.length)-1-row)*h; r.setViewport(X,Y,w,h); r.setScissor(X,Y,w,h); r.render(s,c); }); s.remove(a); } return 'ok'; };
+window.ok=1;
+</script>

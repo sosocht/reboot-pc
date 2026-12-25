@@ -1,0 +1,6 @@
+<!DOCTYPE html><meta charset=utf-8><title>viewer</title><style>body{margin:0;background:#888}canvas{display:block}</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script><base href="/"><script type=module>
+import * as THREE from 'three';import * as A from '/js/core/assets.js';
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);r.toneMapping=THREE.ACESFilmicToneMapping;r.shadowMap.enabled=true;document.body.append(r.domElement);
+await A.loadAssets(8);const s=new THREE.Scene(),c=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.05,50);s.background=new THREE.Color('#77797c');s.environment=new THREE.PMREMGenerator(r).fromEquirectangular(A.envTexture()).texture;const d=new THREE.DirectionalLight('#fff',2.5);d.position.set(2,4,3);d.castShadow=true;s.add(d);
+Object.assign(window,{THREE,A,r,s,c,shot:()=>r.render(s,c),ok:1});
+</script>

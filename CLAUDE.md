@@ -1,0 +1,33 @@
+# REBOOT PC
+
+Simulateur 3D de magasin de PC. Le jeu est dans `reboot-pc/` ; lis `reboot-pc/README.md` avant de coder.
+
+## Avec qui tu parles
+Deux personnes, dont Sofian, qui joue. Réponds en français simple, en le tutoyant, avec peu de texte. Ne devine pas qui écrit.
+
+## Règles à tenir
+- **Ne jamais remettre la partie à zéro** ni abîmer une sauvegarde : ne change pas la clé, le chemin ni `VERSION` (2) ; un nouveau champ d'état est rempli par `migrate()`. N'écris jamais dans la base de l'artifact. Pas de vraie partie dans le dépôt.
+- **Tout travail fini va en ligne sur l'artifact** (voir plus bas). Dis « mis à jour » ou « en ligne ».
+- **Pas de serveur local.** Les essais donnent les fichiers à Chrome par le débogueur (`tools/essais/`).
+- **Aucun son ni souris réelle** pendant les essais : Chrome invisible et muet, toujours par `tools/essais/chrome.py`.
+- **Pas d'agents sans demander d'abord** (quota).
+- Nouveau téléchargement : demander avant.
+- En attente jusqu'à nouvel ordre : la chasse aux 500 bugs, la 2e passe de relecture et de simplification.
+
+## Ce que doit être le jeu
+- Réaliste : pièces aux vraies dimensions, mains visibles et naturelles, rien qui traverse rien. Qualité avant quantité.
+- Marques et logos inventés seulement. Aucune musique ni image sous droits, rien copié de GTA, pas de voix de synthèse.
+- Pas de revenu passif, pas de minuterie d'attente, pas de fausse interaction.
+- Interface en verre liquide, peu de texte, prix simples. Chaque fenêtre se ferme par sa croix, Échap ou un clic à côté. Écrans de 14 à 32 pouces, pas de mobile. Clavier AZERTY.
+- Personnages : inspirés seulement, jamais la photo d'une vraie personne ; noms neutres.
+- Contenu dans `js/data/`. Tiens `README.md` à jour.
+
+## Vérifier
+Dans `reboot-pc/` : `node --test --test-timeout=60000 tests/*.test.mjs` (139 tests), puis les essais de `tools/essais/` (README, « Vérifier »). Regarde les photos. Dis honnêtement ce qui n'a pas été testé.
+
+## Mettre à jour le jeu en ligne
+Artifact « REBOOT PC », slug `7d7f1957-2694-4176-8ec4-3ea83bc26acc`, https://claude.ai/artifact/GVpNXeSxmqvaK2X5mrsm23. Il est public, réglé par les utilisateurs : ne touche pas au partage.
+1. `get_artifact` pour la version, `list_files` pour les empreintes.
+2. `publish_files` avec seulement les fichiers changés de `index.html`, `css/`, `js/`, `assets/packs/` (jamais `tests/`, `tools/`, README, `package.json`, textures sources), `base_version`, `shared_live: "public"`, `artifact_title: "REBOOT PC"`.
+3. Compare les empreintes sha256 après l'envoi. Puis commit et push.
+Après un nouveau fichier dans `js/` : `python3 tools/preload.py`.

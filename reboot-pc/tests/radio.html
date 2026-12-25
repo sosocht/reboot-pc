@@ -1,0 +1,65 @@
+<!doctype html><html lang=fr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Test radio</title>
+<link rel=stylesheet href=../css/style.css><link rel=stylesheet href=../css/radio.css>
+<style>html,body{overflow:auto;touch-action:auto;background:#3a3d45;color:#fff;user-select:text}main{padding:12px;display:grid;gap:10px;max-width:900px}div.row{margin:0}canvas{position:static;width:100%;height:420px;border-radius:8px}pre{white-space:pre-wrap;font:13px/1.4 ui-monospace,monospace}label{display:flex;gap:8px;align-items:center}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<main>
+<h2>Sons</h2><div class=row id=sons></div>
+<h2>Radio</h2><div class=row id=st></div>
+<label>Volume <input id=vol type=range min=0 max=1 step=.05 value=.6></label><label>Distance <input id=dist type=range min=0 max=15 step=.5 value=0> <span id=distT>0 m</span></label>
+<p id=title></p><div class=row><button id=panel>Ouvrir le panneau</button><button id=meas class=main>Mesurer (hors ligne)</button></div>
+<canvas id=view></canvas><pre id=out></pre>
+</main>
+<script type=module>
+import * as THREE from 'three'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { initAudio, bus, sfx, loop } from '../js/core/audio.js'; import { Radio, STATIONS } from '../js/core/radio.js';
+import { RadioPanel } from '../js/ui/radio.js'; import { radioModel } from '../js/world/radio3d.js';
+const $ = id => document.getElementById(id), btn = (box, t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { initAudio(); f(b); }; box.append(b); return b; };
+let radio = new Radio(), door = false, front = false, power = false, blow = false;
+for (const [t,f] of [['Cloche',()=>sfx.bell()],['Carte',()=>sfx.card()],['Caisse',()=>sfx.cash()],['Ruban',()=>sfx.tape()],['Voiture →',()=>sfx.car(1)],['Voiture ←',()=>sfx.car(-1)],['Pièce',()=>sfx.coin()],['Bombe d’air',()=>loop('blow',blow=!blow,.12)],['Vitrine',()=>front=!front],['Porte',()=>door=!door],['Courant',()=>power=!power]]) btn($('sons'), t, f);
+const g = { state:{ radio:{ on:false, st:0, vol:.6 } }, radio, panel(){}, closePanel(){ panel.close(); }, saveNow(){ g.saves = (g.saves||0)+1; } };
+const panel = new RadioPanel(g);
+const apply = () => { const s = g.state.radio; radio.set(s.on, s.st, s.vol); };
+STATIONS.forEach((s,i) => btn($('st'), s.name, () => { Object.assign(g.state.radio, { on:true, st:i }); apply(); }));
+btn($('st'), 'Éteindre', () => { g.state.radio.on = false; apply(); });
+$('vol').oninput = e => { g.state.radio.vol = +e.target.value; apply(); }; let dist = 0; $('dist').oninput = e => { dist = +e.target.value; $('distT').textContent = dist+' m'; };
+$('panel').onclick = () => { initAudio(); panel.open(); }; addEventListener('keydown', e => { if (e.code==='Escape') panel.close(); });
+
+// ---------- Aperçu 3D
+const R = new THREE.WebGLRenderer({ canvas:$('view'), antialias:true, preserveDrawingBuffer:true }); R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true;
+const S = new THREE.Scene(); S.background = new THREE.Color('#5b5f69'); S.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment()).texture; S.environmentIntensity = .7;
+const sun = new THREE.DirectionalLight('#fff',1.8); sun.position.set(.4,.8,.7); sun.castShadow = true; Object.assign(sun.shadow.camera, { left:-.4, right:.4, top:.4, bottom:-.4, near:.1, far:3 }); sun.shadow.bias = -.0005; S.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(3,3), new THREE.MeshStandardMaterial({ color:'#8a6a48', roughness:.7 })); floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; S.add(floor);
+const model = radioModel(); S.add(model); const cam = new THREE.PerspectiveCamera(30, 1, .02, 10);
+window.view = (a=.45, y=.25, d=.72, ty=.11) => { const w = R.domElement.clientWidth, h = R.domElement.clientHeight; R.setPixelRatio(2); R.setSize(w,h,false); cam.aspect = w/h; cam.updateProjectionMatrix(); cam.position.set(Math.sin(a)*d, y, Math.cos(a)*d); cam.lookAt(0,ty,0); R.render(S,cam); return new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).toArray(); };
+let t = 0, auto = true; window.stop3d = () => auto = false;
+(function frame() { requestAnimationFrame(frame); t += 1/60; const s = g.state.radio; model.userData.set(s.on, s.st, s.vol); if (auto) view(Math.sin(t*.4)*.6); radio.update(dist, 1/60); $('title').textContent = radio.title || 'Radio éteinte'; })();
+
+// ---------- Mesures hors ligne
+const SR = 32000;
+function stats(buf, from=0, to=buf.duration) {
+  const L = buf.getChannelData(0), R2 = buf.numberOfChannels>1 ? buf.getChannelData(1) : L, a = from*SR|0, z = Math.min(L.length, to*SR|0), W = SR/20;
+  let peak = 0, sum = 0, run = 0, silent = 0; const win = [];
+  for (let i=a;i<z;i+=W) { let q = 0, n = 0; for (let j=i;j<Math.min(z,i+W);j++) { const v = L[j]; peak = Math.max(peak, Math.abs(v), Math.abs(R2[j])); q += v*v; n++; } sum += q; const r = Math.sqrt(q/n); win.push(r); run = r < .0015 ? run+.05 : 0; silent = Math.max(silent, run); }
+  win.sort((x,y) => x-y);
+  return { peak:+peak.toFixed(3), rms:+Math.sqrt(sum/(z-a)).toFixed(4), p10:+win[win.length*.1|0].toFixed(4), p95:+win[win.length*.95|0].toFixed(4), silence:+silent.toFixed(2) };
+}
+async function render(dur, prepare, steps=[]) {
+  const ac = new OfflineAudioContext(2, dur*SR, SR); const tick = prepare(ac);
+  for (let t=0; t<dur-.01; t+=.25) ac.suspend(t).then(() => { tick?.(t); ac.resume(); });
+  return ac.startRendering();
+}
+window.measureStation = async (i, o={}) => {
+  const dur = o.dur ?? 60, off = o.off ?? dur-3; let r, liveEnd;
+  const buf = await render(dur, ac => { r = new Radio({ ac, out:ac.destination, seed:o.seed ?? 11+i }); let cut = false;
+    return t => { if (t===0) { r.set(true, i, o.vol ?? .6); r.d = o.dist ?? 0; r.level(.01); } if (t >= off && !cut) { cut = true; r.set(false); } if (!cut) r.pump(t+.6); }; });
+  return { st:STATIONS[i].id, ...stats(buf, 1, off), apresArret:stats(buf, off+.3, dur).peak, voixRestantes:r.live.size, voixMax:r.maxLive, noteMax:+r.maxDur.toFixed(2) };
+};
+// Morceau entier puis enchaînement, et changement de station en route
+window.measureSwitch = async () => { let r; const buf = await render(40, ac => { r = new Radio({ ac, out:ac.destination, seed:3 }); return t => { if (t===0) r.set(true,0,1); if (t===10) r.set(true,1,1); if (t===10.25) r.set(true,2,1); if (t===20) r.set(true,3,1); if (t===30) r.set(false); if (t<30) r.pump(t+.6); }; }); return { ...stats(buf,.5,30), apresArret:stats(buf,30.3,40).peak, restantes:r.live.size, voixMax:r.maxLive }; };
+window.measureSfx = async () => { const out = {}; const list = { bell:()=>sfx.bell(), card:()=>sfx.card(), cash:()=>sfx.cash(), tape:()=>sfx.tape(), coin:()=>sfx.coin(), step:()=>sfx.step(), put:()=>sfx.put(), blow:()=>loop('blow',true,.12), rueFermee:()=>ambience(0,false,{front:true}), rueOuverte:()=>ambience(0,true,{front:true}), courant:()=>ambience(0,false,{power:true}) };
+  for (const [k,f] of Object.entries(list)) { const buf = await render(5, ac => { initAudio(ac); return t => { if (t===.25) f(); }; }); const s = stats(buf,.25,5); out[k] = { peak:s.peak, rms:s.rms, p95:s.p95 };
+    if (k.startsWith('car')) { const half = (c,a,b) => { const d = buf.getChannelData(c); let q = 0; for (let i=a*SR|0;i<b*SR;i++) q += d[i]*d[i]; return +Math.sqrt(q/((b-a)*SR)).toFixed(4); }; out[k].debutGD = [half(0,.5,1.7), half(1,.5,1.7)]; out[k].finGD = [half(0,2.7,3.9), half(1,2.7,3.9)]; } }
+  initAudio(new AudioContext()); return out; };
+$('meas').onclick = async () => { $('out').textContent = 'Mesure…'; const out = []; for (let i=0;i<STATIONS.length;i++) out.push(JSON.stringify(await measureStation(i))); out.push(JSON.stringify(await measureSwitch())); out.push(JSON.stringify(await measureSfx(), null, 1)); $('out').textContent = out.join('\n'); };
+window.ok = 1;
+</script>

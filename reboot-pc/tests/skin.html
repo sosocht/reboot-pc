@@ -1,0 +1,18 @@
+<!doctype html><html lang=fr><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test personnage</title>
+<link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/skin.css">
+<canvas id=view></canvas><div id=hud></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type=module>
+// Écran de choix du personnage avec un faux objet g minimal
+import * as THREE from 'three'; import { loadAssets, envTexture, ready, baseMats } from '/js/core/assets.js'; import { Input } from '/js/player/input.js';
+import { SkinScreen } from '/js/ui/skin.js'; import * as looks from '/js/player/looks.js';
+const canvas=document.getElementById('view'), r=new THREE.WebGLRenderer({canvas,antialias:true}); r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.02; r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFShadowMap;
+await loadAssets(8); const env=new THREE.PMREMGenerator(r).fromEquirectangular(envTexture()).texture;
+const g={ renderer:r, env, mode:'menu', state:{ skin:{ ...looks.PRESETS[0] } }, input:new Input(canvas), saved:0, applied:0, closed:0,
+  studio(){ const s=new THREE.Scene(); s.environment=env; s.environmentIntensity=1.15; s.environmentRotation.y=1.2; for (const [c,i,x,y,z] of [['#fff4e4',2.6,.6,1,1.1],['#bcd0ff',1.5,-1.2,.35,.4],['#ffffff',1.6,.2,.6,-1.3]]) { const d=new THREE.DirectionalLight(c,i); d.position.set(x,y,z); s.add(d); } return s; },
+  applySkin(){ this.applied++; }, saveNow(){ this.saved++; } };
+const size=()=>{ g.w=innerWidth; g.h=innerHeight; r.setPixelRatio(Math.min(devicePixelRatio,2)); r.setSize(g.w,g.h,false); }; addEventListener('resize',size); size();
+const skin=g.skin=new SkinScreen(g); baseMats(); await ready(); skin.open(()=>g.closed++); await ready();
+let last=performance.now(); r.setAnimationLoop(t=>{ const dt=Math.min(.05,(t-last)/1000); last=t; if (skin.isOpen) { skin.update(dt); r.render(skin.scene,skin.cam); } });
+window.g=g; window.skin=skin; window.looks=looks; window.T=THREE; window.ready=ready;
+</script>

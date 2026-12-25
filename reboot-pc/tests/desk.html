@@ -1,0 +1,32 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Ordinateur du magasin (test)</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap"><link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/desk.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script></head><body>
+<div id="say" role="status"></div>
+<script type="module">
+// Faux jeu : ?s=start|late|rich &tab=parts|orders|works|furniture|team|books &cat=gpu
+import { Desk } from '/js/ui/desk.js'; import { UI } from '/js/ui/ui.js'; import * as O from '/js/shop/orders.js'; import * as R from '/js/assembly/rules.js';
+import { newState } from '/js/core/state.js'; import { CATALOG } from '/js/data/catalog.js'; import { GOODS } from '/js/data/goods.js'; import { UPGRADES } from '/js/data/upgrades.js'; import { logoURL } from '/js/assembly/brands.js';
+const q = new URLSearchParams(location.search), sc = q.get('s')||'start', s = newState();
+let seed = 7; const rnd = () => (seed = (seed*16807)%2147483647)/2147483647;
+if (sc==='start') { s.build = R.newBuild('zenix_h3'); s.money = 120; }
+else {
+  Object.assign(s, { day:19, rep:240, money:sc==='rich'?250000:3450, shop:'PIXEL GARAGE', door:true }); Object.assign(s.stats, { built:14, sold:6, fixed:11, orders:9, goods:32, earned:21450, tests:41 });
+  for (const id of ['clean','vitrine','wall_blue','wall_white','floor_oak','desk_wood']) s.up[id] = 1; Object.assign(s.use, { clean:'clean', front:'vitrine', wall:'wall_blue', floor:'floor_oak', desk:'desk_wood' });
+  s.team = [{role:'seller',wage:70,name:'Malik'},{role:'tech',wage:120,name:'Bruno'}]; s.build = R.newBuild('zenix_h3'); R.install(s.build,'azuro_b660');
+  s.box = ['amdor_78','kingstar_d5','kingstar_d5','ecran_24']; s.deco = [{uid:1,id:'plant',x:0,z:0,r:0},{uid:2,id:'plant',x:1,z:0,r:0}]; s.medals = { first:1, ten:1 };
+  const a = O.newOrder(s,rnd,'gamer'); a.state = 'open'; const b = O.newRepair(s,rnd,'badgpu'); b.state = 'drop'; b.urgent = true; const pc = b.build; pc.order = b.id; b.build = null; s.counter = pc;
+  const c = O.newOrder(s,rnd,'creator'); c.state = 'ready'; const built = O.makeBuild(['nordik_pin','azuro_z790','intrel_i7','calme_tower','corsaro_d5','sumsang_2t','corsaro_750','nvidor_60','zenix_f120']); built.tested = true; built.order = c.id; s.shelf[0] = built; s.orders = [a,b,c];
+  s.hist = Array.from({length:14},(_,i) => ({ day:5+i, in:Math.round(rnd()*2400), out:Math.round(rnd()*1500), rent:45, wages:190 })); s.book = { in:890, out:437, list:[{l:'PC de Karim',n:890,k:'in'},{l:'Amdor RX 7800 XT',n:-437,k:'parts'}] };
+}
+const thumb = id => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = `hsl(${[...id].reduce((n,a) => n+a.charCodeAt(0),0)%360} 25% 35%)`; x.fillRect(20,30,88,68); x.fillStyle = '#fff'; x.font = '600 14px sans-serif'; x.textAlign = 'center'; x.fillText(id.slice(0,10),64,68); return c.toDataURL(); };
+const log = window.log = [];
+const g = window.g = { state:s, ui:new UI(), panel:() => log.push('panel'), closePanel:() => log.push('closePanel'), bought:() => log.push('bought'), saveNow:() => log.push('save'), thumb,
+  item:id => { const p = CATALOG[id]||GOODS[id]; return { id, thumb:thumb(id), logo:logoURL(p.brand), brand:p.brand, name:p.name, spec:p.spec, price:p.buy, cat:p.slot||p.cat, perf:p.fps||0 }; },
+  adviseFor:id => s.build ? R.advise(s.build,id) : null,
+  inspect:{ show:(id,t,back) => { log.push('inspect '+id); window.back = back; } }, placer:{ start:id => log.push('place '+id) }, garage:{ renovate:() => log.push('renovate') },
+  buyUpgrade:id => { const u = UPGRADES[id]; if (s.money<u.price) return { ok:false, reason:'Pas assez d’argent.' }; O.pay(s,u.price,u.name); s.up[id] = 1; s.use[u.group] = id; return { ok:true }; },
+  useUpgrade:id => { s.use[UPGRADES[id].group] = id; return { ok:true }; },
+  shop:{ team:{ quote:() => 437, find:o => s.counter?.order===o.id ? s.counter : s.shelf.find(b => b?.order===o.id), give:o => { O.pay(s,437,'Pièces'); o.job = 1; o.state = 'open'; },
+    hire:role => s.team.push({ role, wage:{seller:70,stock:60,tech:120}[role] }), fire:role => s.team = s.team.filter(t => t.role!==role) } } };
+window.desk = new Desk(g); desk.open(q.get('tab')||'parts', { cat:q.get('cat')||undefined });
+</script></body></html>

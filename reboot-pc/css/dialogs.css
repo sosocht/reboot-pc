@@ -1,0 +1,87 @@
+/* Client, prix, bilan du jour (#talk) et résultat d'un test (#result) */
+#talk,#result{position:fixed;left:0;right:0;bottom:1.2rem;margin-inline:auto;max-height:calc(100vh - 2.4rem);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;padding:1.4rem 1.5rem 1.5rem}
+#talk{z-index:5;width:min(31rem,calc(100% - 2rem))}
+#talk header,#result header{display:flex;align-items:flex-start;gap:1rem}
+#talk h2,#result h2{flex:1;font-size:1.55rem;padding-top:.5rem}
+#talk header button.x,#result header button.x{margin:-.4rem -.5rem 0 0}
+#talk .said{margin-top:.5rem;font-size:1.12rem;line-height:1.4;color:var(--ink2);text-wrap:pretty}
+
+/* Besoins */
+#talk .needs{margin-top:1rem;padding:.7rem 1rem;display:grid;gap:.4rem}
+#talk .needs li{display:flex;gap:.65rem;align-items:baseline;font-weight:560}
+#talk .needs li::before{content:"";flex:none;width:.45rem;height:.45rem;border-radius:50%;background:var(--act);translate:0 -.1rem}
+
+/* Prix proposé par le client */
+#talk .hero{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.2rem 1rem;margin-top:1.2rem}
+#talk .hero span{color:var(--ink2)}
+#talk .hero b{font-size:2.5rem;margin-left:auto}
+#talk dl{display:grid;grid-template-columns:auto 1fr;gap:.4rem 1rem;margin-top:.6rem;font-size:.95rem}
+#talk dt{color:var(--ink2)}
+#talk dd{margin:0;text-align:right;font-weight:580}
+#talk .row,#result .row{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.4rem}
+#talk .row button,#result .row button{flex:1 1 0;min-width:max-content;min-height:3.1rem}
+#talk .row button.main,#result .row button.main{flex-grow:1.6}
+
+/* Quel prix pour ce PC ? */
+#talk.pricing{width:min(28rem,calc(100% - 2rem))}
+/* le sujet reste visible : le prix (PC au centre) et la conversation (client au centre, ses mains et son PC) se rangent à droite */
+@media(min-width:1000px){#talk:not(.day){margin-right:2rem}}
+.setPrice{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-top:1.3rem}
+.setPrice button{flex:none;width:3.4rem;min-height:3.4rem;padding:0;font-size:1.8rem;font-weight:420}
+.amount{display:flex;align-items:baseline;justify-content:center;gap:.25rem;flex:1;font-size:3.6rem;font-weight:660;letter-spacing:-.045em;line-height:1}
+.amount input#priceIn{width:3.4ch;min-height:4.4rem;padding:0;text-align:center;font:inherit;letter-spacing:inherit;background:none;box-shadow:none;border-radius:var(--r1)}
+.amount input#priceIn:hover{background:var(--well)}
+.amount input#priceIn:focus{background:rgba(4,7,14,.42);box-shadow:inset 0 0 0 1.5px var(--act)}
+.amount span{font-size:2.2rem;font-weight:560;color:var(--ink2)}
+.gain{margin-top:.7rem;text-align:center}
+.gain .fit{font-size:1.05rem}
+#talk input#priceRange{margin-top:.6rem}
+#talk input#priceRange::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--act) var(--v),rgba(255,255,255,.2) var(--v))}
+#talk input#priceRange::-moz-range-progress{height:.42rem;border-radius:1rem;background:var(--act)}
+.marks{display:flex;justify-content:space-between;align-items:center;gap:1rem;font-size:.9rem;color:var(--ink2)}
+.marks b{color:var(--ink);font-weight:600}
+.marks button{min-height:2.5rem;padding:0 .9rem;gap:.35rem;font-size:.9rem;font-weight:500;color:var(--ink2)}
+
+/* Bilan du jour : au centre, le résultat d'abord */
+#talk.day{top:1.2rem;bottom:1.2rem;height:max-content;margin-block:auto;width:min(27rem,calc(100% - 2rem))}
+#talk.day header h2{padding-left:3.35rem;text-align:center;font-size:1.3rem;padding-top:0;color:var(--ink2)}
+.net{text-align:center;margin:.6rem 0 1.2rem}
+.net b{display:block;font-size:3.8rem;font-weight:660;letter-spacing:-.045em;line-height:1.05}
+.net b.up{color:var(--ok)}.net b.down{color:var(--bad)}
+.net span{color:var(--ink2);font-size:.95rem}
+#talk.day dl{margin:0;padding:.8rem 1rem;font-size:1rem;gap:.5rem 1rem}
+#talk.day .sub{font-size:.88rem;padding-left:.8rem}
+#talk.day dd.sub{color:var(--ink2);padding:0}
+/* Les lignes se posent l'une après l'autre, la jauge se remplit en dernier */
+#talk.day dl>*{animation:ligne .4s var(--in) backwards;animation-delay:calc(var(--n,0)*70ms + .25s)}@keyframes ligne{from{opacity:0;translate:0 .5rem}}
+#talk.day .rep{grid-column:1/-1;height:.28rem;margin:-.1rem 0 .3rem}#talk.day .rep>*{animation:jauge .9s var(--in) .8s backwards}@keyframes jauge{from{width:0}}
+
+/* Résultat du test */
+#result{z-index:4;width:min(32rem,calc(100% - 2rem))}
+#result header h2{display:flex;gap:.75rem;align-items:flex-start;font-size:1.45rem;line-height:1.2}
+#result h2::before{content:"";flex:none;width:1.75rem;height:1.75rem;border-radius:50%;margin-top:-.02rem}
+#result.ok h2::before{background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23102018' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6.4 5.1 8.5 9.1 3.9'/%3E%3C/svg%3E") center/1.35rem no-repeat}
+#result.ko h2::before{background:var(--bad) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%232a0a05' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3.6 3.6l4.8 4.8M8.4 3.6 3.6 8.4'/%3E%3C/svg%3E") center/1.35rem no-repeat}
+#resStats{display:grid;grid-template-columns:1.25fr 1fr 1fr;margin-top:1rem;padding:.9rem .4rem;text-align:center;align-items:end}
+#resStats b{display:block;font-size:1.9rem;font-weight:640;letter-spacing:-.04em;line-height:1;white-space:nowrap}
+#resStats div:first-child b{font-size:3.4rem}
+#resStats span{display:block;margin-top:.35rem;font-size:.86rem;line-height:1.25;color:var(--ink2)}
+#resText{margin-top:.8rem;color:var(--ink2);text-align:center}
+#resHint{margin-top:1rem;min-height:2.75rem;width:100%;justify-content:space-between;background:var(--well);box-shadow:none;font-weight:560}
+#resHint::after{content:"";width:.5rem;height:.5rem;border:solid currentColor;border-width:0 .13rem .13rem 0;rotate:45deg;translate:0 -.15rem;transition:rotate var(--quick)}
+#resHint[aria-expanded=true]::after{rotate:225deg;translate:0 .1rem}
+#resHintText{padding:.7rem 1.15rem 0;line-height:1.45;text-wrap:pretty}
+#result .row{margin-top:1.2rem}
+/* Ce PC est pour qui ? Des choix égaux : aucun n'est mis en avant */
+#talk.whofor .row{display:grid;gap:.6rem;margin-top:1.1rem}
+#talk.whofor .choice{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-width:0;height:auto;padding:.85rem 1.1rem;border-radius:var(--r2,1rem);text-align:left}
+#talk.whofor .choice span{display:grid;gap:.2rem;min-width:0}
+#talk.whofor .choice b{font-size:1.12rem;font-weight:640}
+#talk.whofor .choice small{color:var(--ink2);font-size:.92rem;font-weight:450;line-height:1.35;white-space:normal}
+#talk.whofor .choice small.warn{color:var(--warn)}
+#talk.whofor .choice em{flex:none;font-style:normal;font-size:1.15rem;font-weight:620}
+#talk.whofor .choice[aria-pressed=true]{outline:.13rem solid var(--act);outline-offset:-.13rem}
+#talk.whofor{left:50%;right:auto;top:50%;bottom:auto;margin:0;translate:-50% -50%}
+body.benching.talking #spots{visibility:hidden}
+#talk.broke{left:50%;right:auto;top:50%;bottom:auto;margin:0;translate:-50% -50%;width:min(27rem,calc(100% - 2rem))}
+#talk.broke h2{color:var(--bad)}

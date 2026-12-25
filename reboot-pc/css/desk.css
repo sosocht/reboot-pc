@@ -1,0 +1,269 @@
+/* L'ordinateur du magasin : une application en verre posée au-dessus du magasin, avec une marge */
+#desk{position:fixed;inset:0;z-index:5;padding:2vw;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);background:rgba(6,9,16,.22);touch-action:auto}
+.dWin{position:relative;display:grid;grid-template:"head head" auto "nav tools" auto "nav body" minmax(0,1fr) "nav pick" auto/7.2rem minmax(0,1fr);overflow:hidden;min-height:0}
+#desk button{flex:none}
+body:has(#desk:not([hidden])) #hud{visibility:hidden}
+.dHead{grid-area:head;display:flex;align-items:center;gap:1.6rem;min-height:4.7rem;padding:.8rem .9rem .8rem 1.6rem}
+.dHead h1{flex:1;min-width:7.5rem;font-size:1.5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dStats{display:flex;align-items:center;gap:2rem}
+.dCash{position:relative}.dMoney{display:block;font-size:2.2rem;font-weight:660;letter-spacing:-.04em;line-height:1;white-space:nowrap}
+.dDelta{position:absolute;right:0;top:100%;font-style:normal;font-weight:620;font-size:.86rem;line-height:1.1rem;white-space:nowrap;border-radius:var(--pill);padding:0 .5rem;/* tient dans l'en-tête : il recouvrait le texte de la liste */background:#1c222e;opacity:0;pointer-events:none;z-index:4}
+.dDelta.up{color:var(--ok)}.dDelta.down{color:var(--bad)}.dDelta.run{animation:dDelta 2.2s}
+@keyframes dDelta{0%{opacity:0;translate:0 -.5rem}10%,80%{opacity:1;translate:0}100%{opacity:0}}
+.dStars{display:flex;flex-direction:column;align-items:center;gap:.2rem}.dStars small{font-size:.84rem;color:var(--ink3);line-height:1}
+.row5{display:flex;gap:.12rem}.star{width:1.15rem;height:1.15rem;fill:rgba(255,255,255,.18)}.star.on{fill:#fff}
+.dDay{font-weight:560;color:var(--ink2);white-space:nowrap}
+
+/* Barre latérale */
+.dNav{grid-area:nav;display:flex;flex-direction:column;gap:.3rem;padding:.2rem .6rem .8rem;overflow-y:auto;scrollbar-width:none}
+.dNav button{position:relative;flex-direction:column;gap:.3rem;min-height:4.3rem;padding:.55rem .2rem;border-radius:var(--r2);background:none;box-shadow:none;color:var(--ink2);font-size:.86rem;font-weight:540}
+.dNav button:hover:not(:disabled){background:var(--well);color:var(--ink)}
+.dNav button[aria-current],.dNav button[aria-current]:hover:not(:disabled){background:#fff;color:#10141d}
+.ico{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dNav i{position:absolute;top:.3rem;right:.5rem;min-width:1.35rem;padding:0 .3rem;border-radius:var(--pill);background:var(--act);color:#08162c;font-style:normal;font-weight:640;font-size:.84rem;line-height:1.35rem}.dNav i:empty{display:none}
+
+.dTools{grid-area:tools;padding:.3rem 1.2rem .6rem .3rem}
+/* L'ordinateur a la place : tous les rayons visibles d'un coup, sans faire défiler la rangée */
+@media(min-width:900px){#desk .tools{align-items:flex-start}#desk .tools .chips{flex-wrap:wrap;overflow:visible}#desk .tools .chips button{padding:0 .72rem}}
+/* le bas fondu dit qu'il reste des choses à faire défiler */
+.dBody{grid-area:body;min-height:0;padding:0 1.2rem 1.6rem .3rem;-webkit-mask-image:linear-gradient(#000 calc(100% - 1.1rem),transparent);mask-image:linear-gradient(#000 calc(100% - 1.1rem),transparent)}
+.dBody:focus{outline:0}
+/* le panier vit en haut, à côté de l'argent : la liste garde toute la hauteur */
+.dFoot{display:flex}.dFoot:empty{display:none}
+.dFoot .cartBar{margin:0;min-height:2.9rem;padding:.2rem .35rem .2rem 1.1rem;gap:.6rem;white-space:nowrap}.dFoot .cartBar:not(.full){padding-right:1.1rem}.dFoot .cartBar small{margin:0}.dFoot .cartBar .price{font-size:1.3rem}.dFoot .cartBar em{padding:.55rem 1rem;margin:0}
+.dNote{position:absolute;left:50%;bottom:1.2rem;translate:-50% .6rem;margin:0;width:max-content;max-width:calc(100% - 2rem);background:#fff;color:#10141d;border-radius:var(--pill);padding:.7rem 1.3rem;font-weight:600;text-align:center;box-shadow:var(--drop2);opacity:0;pointer-events:none;transition:opacity var(--quick),translate var(--slow) var(--in);z-index:5}
+#desk :has(>.dNote.on[data-over]) .dHead h1{visibility:hidden}.dNote.on{opacity:1;translate:-50% 0}.dNote.bad{background:var(--bad);color:#2a0a05}
+/* fenêtre large : le message se loge dans l'en-tête, entre le nom et le panier, jamais sur un bouton de la liste */
+@media(min-width:1100px){.dNote{top:.7rem;bottom:auto;left:11rem;max-width:calc(100% - 45rem);translate:0 -.6rem;border-radius:1.2rem}.dNote.on{translate:0 0}}
+
+.dIntro{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem 1rem;padding:.2rem 0 .9rem}.dIntro p{color:var(--ink2)}
+.dSub{font-size:1.15rem;margin:1.4rem 0 .7rem}.dIntro+.dSub{margin-top:0}
+.dSec>.dSub{margin:0 0 .7rem}
+
+/* ---------- Pièces : grille de cartes homogènes */
+.dHint{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.3rem 1.5rem;font-size:.9rem;color:var(--ink2);padding:0 .1rem .5rem}
+.dBox b{color:var(--ink);font-weight:600}
+.dGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15.5rem),1fr));grid-auto-rows:1fr;gap:.7rem}
+.dGrid .optRow .opt{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:.45rem;padding:.6rem}
+.dGrid .pic{align-self:stretch;height:clamp(6.2rem,12.4vh,11rem);min-height:0}.dGrid .pic img{height:clamp(5.7rem,11.4vh,10rem)}
+.dGrid .tx{flex:1;padding:0 .3rem}.dGrid .brand,.dGrid .tx>b{padding-right:0}
+/* d'une carte à l'autre : avis, stock, puis prix en face du bouton, sur les mêmes lignes */
+.dGrid .meta{display:contents}.dGrid .tx::after{content:"";order:1;flex:1}
+.dGrid .meta .fit{order:2;align-self:flex-start;margin-top:.3rem}
+.dGrid .stock,.dGrid .optRow.buy .stock{order:3;display:block;align-self:stretch;min-height:1.2rem;margin:.15rem 0 0;padding:0;line-height:1.2}
+.dGrid .meta .price{order:4;display:flex;align-items:center;min-height:2.75rem;font-size:1.55rem}
+.dGrid .acts .lookAt{top:1rem;right:1rem;background:rgba(20,24,33,.7)}.dGrid .acts .lookAt:hover{background:#3a4354}
+.dGrid .acts .add,.dGrid .acts .step{right:.6rem;bottom:.6rem}
+.dGrid .empty{grid-column:1/-1}
+/* écran bas (portable zoomé) : photos à côté du texte, deux fois plus de pièces à l'écran */
+@media(min-width:900px) and (max-height:640px){.dGrid{grid-template-columns:repeat(auto-fill,minmax(23rem,1fr))}
+.dGrid .optRow .opt{display:grid;grid-template-columns:6.4rem minmax(0,1fr);grid-template-rows:1fr;gap:.5rem}.dGrid .pic{height:auto;align-self:stretch}.dGrid .pic img{height:5.6rem}.dGrid .tx{display:flex;flex-direction:column;padding:0 2.6rem 0 0}.dGrid .meta .price{font-size:1.3rem}
+.dGrid .acts .lookAt{right:.6rem;top:.6rem}#desk .tools .chips{flex-wrap:nowrap;overflow-x:auto}}.dGrid.forNeed .fit{display:none!important}.dGrid.forNeed .pic img{opacity:1;filter:none}.dGrid.forNeed .tx>b,.dGrid.forNeed .price{color:var(--ink)}.dMore{color:var(--ink3);text-align:center;margin-top:1.2rem}
+
+/* Panier : la liste à gauche, le total à droite */
+.t-parts.basket .dIntro,.t-parts.basket .cart{max-width:64rem;margin-inline:auto}
+.dBody .cart{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1.2rem;align-items:start}
+.dBody .cartList{padding:.2rem 1rem;background:var(--well);border-radius:var(--r2)}
+.dBody .cartEnd{position:sticky;top:0;background:var(--well);border-radius:var(--r2);padding:1.3rem;gap:.7rem;max-width:30rem}
+.dBody .cart.void{display:flex;align-items:center;gap:1rem;padding:4rem 1rem}
+/* la liste a besoin de plus de place que le total */
+@media(min-width:900px){.dBody .cart:not(.void){grid-template-columns:minmax(0,1.6fr) minmax(16rem,1fr)}}
+
+/* ---------- Commandes, travaux, meubles, équipe */
+.dList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,24rem),1fr));gap:.7rem}
+.item:has(.photo){grid-template-columns:8.4rem minmax(0,1fr)}.item{display:grid;grid-template-columns:6rem minmax(0,1fr);gap:1rem;padding:.8rem;background:var(--well);border-radius:var(--r2)}
+.item h3{font-size:1.08rem}.item p{margin-top:.25rem;font-size:.92rem;color:var(--ink2)}
+.iTx{display:flex;flex-direction:column;align-items:flex-start}.item .own{font-size:.86rem;color:var(--ink3)}
+.iAct{align-self:stretch;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.5rem .8rem;margin-top:auto;padding-top:.7rem}
+.sure small{flex-basis:100%;font-weight:560}
+/* le prix à gauche, le bouton en face : comme dans Pièces */
+.iAct .price{margin-right:auto;font-size:1.45rem}.iAct:has(.price) .dWhy{order:2;flex:1 0 100%}
+/* Répétés sur chaque carte : bouton normal, pas la pilule blanche */
+.dList button.main{background:var(--lift2);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}.dList button.main:hover:not(:disabled){background:#fff;color:#10141d}
+.dWhy{flex:1 1 9rem;order:-1;font-size:.86rem;line-height:1.3;color:var(--warn)}
+.done{display:flex;align-items:center;gap:.5rem;min-height:2.75rem;font-weight:600;color:var(--ok)}
+.done::before{content:"";width:.4rem;height:.75rem;border:solid currentColor;border-width:0 .15rem .15rem 0;rotate:45deg;translate:0 -.1rem}
+.art{width:6rem;height:6rem;border-radius:var(--r1);background:var(--well);display:grid;place-items:center;overflow:hidden}
+.art .draw{width:3.4rem;height:3.4rem;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.art.swatch{box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}.art.swatch .draw{display:none}
+.art.photo{background:radial-gradient(closest-side,rgba(255,255,255,.2),rgba(255,255,255,.05))}.art.photo{width:8.4rem;height:6.2rem}.art.photo{grid-template:100%/100%} /* la photo carrée débordait de la case : le bas du PC était coupé */.art.photo :is(img,canvas){width:100%;height:100%;object-fit:contain}
+.art.who{border-radius:50%}.art.who b{font-size:2.4rem;font-weight:620}.art.who.on{background:var(--act-soft);box-shadow:inset 0 0 0 1.5px var(--act)}
+
+.order{display:flex;flex-direction:column;gap:.6rem;padding:1rem 1.1rem}
+.iTop{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem}.iTop h3{font-size:1.3rem}
+.kind{font-size:.84rem;padding:.1rem .6rem;border-radius:var(--pill);background:var(--well2);color:var(--ink2)}.kind.urgent{background:var(--warn-soft);color:var(--warn)}
+.state{flex-basis:100%;font-weight:600;color:var(--act)}.state.ok{color:var(--ok)}.state.todo{color:var(--warn)}
+.order .say{margin:0}
+.needs li{display:flex;align-items:center;gap:.6rem;padding:.18rem 0;font-size:.92rem}.needs span{flex:1}.needs em{font-style:normal;font-size:.84rem;color:var(--ink3)}
+.plan{display:flex;flex-direction:column;gap:.5rem;margin-top:auto;padding-top:.7rem;border-top:1px solid var(--line)}.plan h4{font-size:.92rem;color:var(--ink2)}
+.bits{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.6rem,1fr));gap:.3rem}
+.dList .bit{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;min-width:0;height:4rem;min-height:4rem;padding:.2rem .35rem;border-radius:var(--r1);background:var(--well);box-shadow:none}.bit span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.76rem;font-weight:500;color:var(--ink2)}.dList .bit:hover{background:var(--lift)}.bit img{width:100%;height:2.3rem;object-fit:contain}
+.bit::after{content:"";position:absolute;right:.35rem;top:.35rem;width:.55rem;height:.55rem;border-radius:50%;background:var(--ok)}
+.bit.b-way::after,.bit.b-cart::after{background:var(--act)}.bit.b-buy::after{background:var(--warn)}.bit.b-buy{box-shadow:inset 0 0 0 1px rgba(255,200,97,.55)}.bit.b-buy img{opacity:.6}
+.order .planSum{display:flex;flex-wrap:wrap;gap:.2rem 1.1rem;margin:0;color:var(--ink2)}.planSum b{color:var(--ok);font-weight:640}.planSum b.no{color:var(--bad)}
+.order .planMiss{margin:0;font-size:.88rem;line-height:1.35;color:var(--ink3)}
+.order .quiet{background:none;box-shadow:none;color:var(--ink2)}.order .quiet:hover:not(:disabled){color:var(--ink);background:var(--well)}
+.needs i{flex:none;width:.85rem;height:.85rem;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink3)}
+.needs .ok i{background:var(--ok);box-shadow:none}.needs .ok em{color:var(--ok)}.needs .no i{background:var(--bad);box-shadow:none}.needs .no em{color:var(--bad)}
+.iTop .cash{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}.cash small{font-size:.84rem;color:var(--ink3)}.cash .price{font-size:1.45rem}
+.dStack{display:flex;flex-direction:column;gap:.8rem}
+.dEmpty{display:flex;flex-direction:column;align-items:center;gap:.8rem;text-align:center;padding:3.5rem 1rem}.dEmpty p{color:var(--ink2)}
+
+/* ---------- Comptes : chiffres clés, graphique sur toute la largeur, puis le détail en colonnes */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.8rem;margin-bottom:.8rem}
+.tile{display:flex;flex-direction:column;gap:.15rem;background:var(--well);border-radius:var(--r2);padding:.9rem 1.1rem}.tile span{font-size:.86rem;color:var(--ink3)}.tile b{font-size:2.1rem;font-weight:640;letter-spacing:-.035em;line-height:1.1;white-space:nowrap}.tile small{font-size:.84rem;color:var(--ink3)}.tile.in b{color:var(--ok)}.tile.neg b{color:var(--bad)}
+.dCols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:.8rem;align-items:start;margin-top:.8rem}
+.dSec{background:var(--well);border-radius:var(--r2);padding:1.1rem 1.2rem}
+.moves{max-height:24rem;overflow-y:auto;overscroll-behavior:auto}
+.moves li{display:flex;justify-content:space-between;gap:.8rem;padding:.45rem 0;border-top:1px solid var(--line);font-size:.92rem}.moves b{font-weight:600;white-space:nowrap}
+b.in{color:var(--ok)}b.out{color:var(--ink)}
+.dSec .empty{padding:.2rem 0}
+/* quinze succès sur toute la largeur : en une colonne, les deux tiers de la page restaient vides */
+.dCols>.dSec:has(.medals){grid-column:1/-1}.medals{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));column-gap:1.6rem}
+.facts div{display:flex;justify-content:space-between;gap:.8rem;padding:.45rem 0}.facts div+div{border-top:1px solid var(--line)}.facts dt{color:var(--ink2)}.facts dd{margin:0;font-weight:620;text-align:right}
+.medals{margin-top:.4rem}.medals li{display:grid;align-content:center;grid-template-columns:.9rem minmax(0,1fr) auto;gap:0 .7rem;align-items:center;padding:.45rem 0;border-top:1px solid var(--line)}
+.medals i{grid-row:span 2;width:.85rem;height:.85rem;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink3)}.medals .on i{background:var(--act);box-shadow:none}
+.medals b{font-weight:600}.medals span{grid-column:2;font-size:.86rem;color:var(--ink3)}.medals em{grid-column:3;grid-row:1/span 2;font-style:normal;font-size:.84rem;color:var(--ink3)}.medals .on em{color:var(--act)}
+.rename{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}.rename label{flex-basis:100%;font-size:.9rem;color:var(--ink2)}.rename input{flex:1 1 12rem}
+@media(prefers-reduced-motion:reduce){.dDelta.run{animation:none;opacity:1}}
+
+/* Graphique des 14 jours : bleu = entrées, orange = sorties (écart vérifié pour les daltoniens) */
+.chart{--in:#3987e5;--out:#d95926}
+.chart header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem 1.5rem}.chart header .dSub{margin:0}
+.legend{display:flex;gap:1.2rem;font-size:.86rem;color:var(--ink2)}.legend span::before{content:"";display:inline-block;width:.7rem;height:.7rem;border-radius:.2rem;margin-right:.4rem}.legend .in::before{background:var(--in)}.legend .out::before{background:var(--out)}
+.plot{display:flex;gap:.7rem;height:clamp(11rem,27vh,22rem);margin:1.1rem 0 1.9rem}
+.yaxis{position:relative;flex:none;width:4.6rem}.yaxis span{position:absolute;right:0;translate:0 50%;font-size:.84rem;color:var(--ink3);white-space:nowrap}
+.area{position:relative;flex:1;display:grid;grid-template-columns:repeat(14,minmax(0,1fr))}
+.area .grid{position:absolute;left:0;right:0;height:1px;background:var(--line)}
+.col{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:0 8%;border-radius:.4rem .4rem 0 0;outline-offset:-2px}
+.col[tabindex]:hover,.col:focus-visible{background:var(--well)}
+.col small{position:absolute;top:100%;margin-top:.35rem;font-size:.84rem;color:var(--ink3);white-space:nowrap}.col.future small{opacity:.45}
+.cbar{flex:1;max-width:1.5rem;min-height:2px;border-radius:4px 4px 0 0;background:var(--in)}.cbar.out{background:var(--out)}
+.tip{position:absolute;top:0;translate:.9rem 0;z-index:3;margin:0;display:grid;gap:.15rem;min-width:11rem;padding:.6rem .8rem;border-radius:var(--r1);background:#1c222e;box-shadow:var(--edge),var(--drop2);font-size:.88rem;pointer-events:none}.tip.flip{translate:calc(-100% - .9rem) 0}
+.tip span{display:flex;justify-content:space-between;gap:1rem}.tip em{font-style:normal;color:var(--ink2)}.tip em::before{content:"";display:inline-block;width:.6rem;height:.6rem;border-radius:.15rem;margin-right:.35rem}.tip .in em::before{background:var(--in)}.tip .out em::before{background:var(--out)}
+.chartEmpty{position:absolute;z-index:1;left:50%;top:50%;translate:-50% -50%;width:max-content;max-width:92%;margin:0;padding:.45rem 1.1rem;border-radius:var(--pill);background:#1c222e;text-align:center;color:var(--ink2)}
+.chartSum{margin:0;font-size:.9rem;color:var(--ink2)}
+
+/* ---------- Pièces comme dans une boutique : les rayons en colonne, avec leur nombre */
+.secHead{grid-column:1/-1;display:flex;align-items:baseline;gap:.6rem;margin:.5rem 0 -.1rem;font-size:1.2rem}.secHead:first-child{margin-top:0}.secHead small{font-size:.86rem;font-weight:520;color:var(--ink3)}
+.dGrid{grid-auto-rows:auto}
+.chips button small{margin-left:auto;padding-left:.5rem;font-size:.84rem;font-weight:520;opacity:.6}
+@media(min-width:900px){
+.dWin.side{grid-template:"head head head" auto "nav tools body" minmax(0,1fr) "nav tools pick" auto/7.2rem 13.8rem minmax(0,1fr)}
+#desk .side .dTools{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:.6rem;min-height:0;overflow-y:auto;scrollbar-width:none;padding:.3rem .8rem 1rem .2rem}
+#desk .side .dTools .chips{flex:none;flex-direction:column;flex-wrap:nowrap;gap:.15rem;overflow:visible;margin:0;padding:0;-webkit-mask-image:none;mask-image:none;order:1}
+#desk .side .dTools .chips button{justify-content:flex-start;min-height:2.45rem;padding:0 .9rem;border-radius:var(--r1);background:none}#desk .side .dTools .chips button:hover{background:var(--lift)}#desk .side .dTools .chips button.on{background:#fff}
+#desk .side .dTools .chipNext{display:none}
+#desk .side .dTools select{margin:0;width:100%}
+}
+@media(min-width:900px) and (max-height:640px){.dWin.side .dTools .chips button{min-height:2.25rem}}
+/* la pièce posée sur l'établi et celles déjà au panier se repèrent */
+.dGrid .optRow.cur{box-shadow:inset 0 0 0 1.5px var(--act)}
+.dGrid .optRow.incart{background:var(--act-soft)}
+.dGrid .kpi{margin-top:.35rem}
+.dGrid .acts .cmp{position:absolute;top:1rem;right:4.2rem;background:rgba(20,24,33,.7)}.dGrid .acts .cmp:hover{background:#3a4354}.dGrid .acts .cmp.on{background:var(--act);color:#08162c}
+.dGrid.forNeed .kpi em,.dGrid.forNeed .kpi u{display:none}
+@media(min-width:900px) and (max-height:640px){.dGrid .acts .cmp{top:.6rem;right:3.6rem}}
+.cartBar.bump{animation:bump .5s var(--spring)}@keyframes bump{40%{scale:1.09;background:var(--act-soft)}}
+.dPick{grid-area:pick;justify-self:center;margin:.2rem 0 .7rem;display:flex;align-items:center;gap:.8rem;width:max-content;max-width:calc(100% - 2rem);padding:.35rem .4rem .35rem 1.3rem;border-radius:var(--pill);background:#1c222e;box-shadow:var(--edge),var(--drop2);z-index:4}.dPick span{color:var(--ink2)}
+.dNote{z-index:7}
+/* Face à face */
+.dCmp{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:1rem;background:rgba(6,9,16,.55)}
+.cmpBox{width:min(42rem,100%);max-height:100%;overflow-y:auto;padding:1.1rem 1.3rem 1.3rem;background:#1b202c}
+.cmpBox header{display:flex;align-items:center;gap:1rem;margin-bottom:.6rem}.cmpBox h2{flex:1;font-size:1.35rem}
+.cmpGrid{display:grid;grid-template-columns:minmax(0,.8fr) repeat(2,minmax(0,1fr));column-gap:.8rem;align-items:center}
+.cmpCard{display:flex;flex-direction:column;align-items:center;gap:.25rem;text-align:center;align-self:stretch;padding:.6rem;margin-bottom:.4rem;border-radius:var(--r2);background:var(--well)}.cmpCard img{width:100%;height:clamp(6rem,17vh,12rem);object-fit:contain}.cmpCard small{color:var(--ink3);font-size:.84rem}.cmpCard b{font-size:1.1rem;line-height:1.2}.cmpCard .fit{font-size:.84rem}
+.cmpName,.cmpVal{align-self:stretch;display:flex;align-items:center;min-height:2.4rem;border-top:1px solid var(--line)}
+.cmpName{color:var(--ink2);font-size:.9rem}.cmpVal{justify-content:center;gap:.55rem}.cmpVal b{font-weight:600}.cmpVal.best b{color:var(--ok);font-weight:680}
+.cmpVal em,.kpi em{font-style:normal;font-size:.84rem;font-weight:600;padding:.05rem .45rem;border-radius:var(--pill)}
+.cmpVal em.up{color:var(--ok);background:var(--ok-soft)}.cmpVal em.down{color:var(--warn);background:var(--warn-soft)}
+/* les boutons restent sous la main quand la boîte défile (petit écran) */
+.cmpBuy{display:flex;justify-content:center;position:sticky;bottom:-1.3rem;margin-bottom:-1.3rem;padding:.7rem 0 1.3rem;background:#1b202c}
+
+/* ---------- Commandes : visage, quatre étapes */
+.face{flex:none;display:grid;place-items:center;width:2.4rem;height:2.4rem;border-radius:50%;background:var(--act-soft);color:#d8e8ff;font-style:normal;font-weight:640}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem}
+.steps li{padding-top:.45rem;border-top:.22rem solid rgba(255,255,255,.14);font-size:.84rem;color:var(--ink3);text-align:center;white-space:nowrap}
+.steps .wait{border-color:var(--warn);color:var(--warn)}.steps .past{border-color:var(--ok);color:var(--ink2)}.steps .now{border-color:var(--act);color:var(--ink);font-weight:620}
+
+/* ---------- Travaux : où on en est */
+.dCount{margin-left:auto;font-weight:620;white-space:nowrap}.dGauge{flex:none;align-self:center;width:12rem;height:.45rem;border-radius:var(--pill);background:rgba(255,255,255,.14);overflow:hidden}.dGauge i{display:block;height:100%;background:var(--ok);border-radius:var(--pill)}
+
+/* ---------- Équipe : trois portraits en grand */
+.dList .item.mate{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.8rem;padding:1.2rem}
+.mate .art.who{flex:none;width:clamp(9rem,38vh,30rem);max-width:100%;height:auto;aspect-ratio:6/7;border-radius:var(--r2);background:radial-gradient(120% 80% at 50% 25%,rgba(255,255,255,.22),rgba(255,255,255,.03));box-shadow:none;overflow:hidden}
+.mate.on .art.who{box-shadow:inset 0 0 0 1.5px var(--act);background:radial-gradient(120% 80% at 50% 25%,rgba(125,180,255,.34),rgba(125,180,255,.06))}
+.mate .art.who :is(img,canvas){width:100%;height:100%;object-fit:cover}
+.mate .iTx{align-items:center;align-self:stretch;flex:1}.mate h3{font-size:1.3rem}
+.duties{margin:.7rem 0 .2rem;display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem}.duties li{padding:.25rem .75rem;border-radius:var(--pill);background:var(--well2);font-size:.86rem;color:var(--ink2)}
+.mate .iAct{justify-content:center}.mate .dWhy{flex:1 0 100%;order:-1}/* au-dessus : les trois boutons restent sur la même ligne */
+.wage{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:.1rem .5rem}.wage .price{font-size:1.5rem;color:var(--ink)}.wage .done{align-self:center;min-height:0;margin-left:.5rem}
+@media(min-width:700px){.t-team .dList{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-height:760px){.mate .art.who{width:clamp(8rem,28vh,13rem)}/* 8rem partout laissait la moitié de la fenêtre vide */.shot{min-height:6.5rem}}
+/* un verre plus dense : le magasin derrière ne gêne plus la lecture des prix */
+#desk .dWin{background:linear-gradient(168deg,rgba(45,53,70,.86),rgba(20,24,33,.91) 46%,rgba(16,19,27,.93))}
+/* ---------- Pièces : la photo est grande et rien ne la recouvre, comparer et examiner ont leur bandeau */
+.dGrid .optRow .opt{padding-top:3.5rem}
+.dGrid .brand{position:absolute;left:.95rem;top:.9rem;height:2.6rem;max-width:calc(100% - 8rem);flex-wrap:wrap;align-content:center;row-gap:.15rem;overflow:hidden}
+.dGrid .acts .lookAt{top:.55rem;right:.55rem}.dGrid .acts .cmp{top:.55rem;right:3.7rem}
+.dGrid .pic{height:auto;aspect-ratio:3/2;min-height:9rem;max-height:max(9rem,23vh);flex:none;overflow:hidden}.dGrid .pic img{height:100%;min-height:0;padding:.2rem}
+.dGrid .fit-bad .pic img{opacity:.75}
+@media(min-width:900px) and (max-height:640px){.dGrid .optRow .opt{padding-top:3.4rem;grid-template-columns:8.5rem minmax(0,1fr)}.dGrid .pic{height:auto;aspect-ratio:auto;max-height:none;min-height:7.5rem}.dGrid .pic img{height:7.2rem}.dGrid .tx{padding-right:0}}
+
+/* ---------- Commandes : toute la hauteur sert, avec la photo du PC en cours */
+.dBody.t-orders{display:flex;flex-direction:column}.t-orders>*{flex:none}
+.t-orders>.dList.orders{grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))}
+/* une carte tient dans la fenêtre : entête et boutons fixes, le milieu défile */
+.item.order{min-height:0;padding:0;gap:0;overflow:clip}.order>.iTop{padding:1rem 1.1rem 0}.order>.steps{margin:.6rem 1.1rem .5rem}
+.oMid{flex:1 0 auto;display:flex;flex-direction:column;gap:.6rem;padding:.2rem 1.1rem 1.2rem}.oMid>*{flex:none}.oMid>.work{flex:1 0 auto}
+.dList .oMid .drop{align-self:flex-start;margin-left:-.9rem;min-height:2.45rem;padding:0 .9rem;font-size:.9rem}
+.oBar{flex:none;position:sticky;bottom:-.5rem;z-index:1;background:#262b34;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.7rem 1.1rem .9rem;border-top:1px solid var(--line)}.oBar:empty{display:none}.dList .oBar button{flex:0 1 auto;padding:0 1.05rem}.dList .oBar .quiet{padding:0 .4rem} /* les deux boutons sur une ligne : ce qui reste à faire n’est plus coupé */.oBar .dWhy{order:1;flex:1 0 100%}.oBar.sure .dWhy{order:-1}
+.shot .wait{opacity:.35;filter:grayscale(.6)}.shot .in{animation:come .25s var(--in)}
+.work{flex:1;display:flex;flex-direction:column;gap:.55rem}
+.shot{position:relative;flex:1;min-height:7.5rem;max-height:max(16rem,42vh);border-radius:var(--r1);background:radial-gradient(closest-side,rgba(255,255,255,.16),rgba(255,255,255,.04))}
+.shot :is(img,canvas){position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.shot.void{display:grid;place-items:center;flex:none;height:6.5rem;border:1px dashed var(--line);background:none;color:var(--ink2);font-size:.9rem}.shot.void.job{flex:1;height:auto}.shot.void img{opacity:.22;filter:grayscale(1);padding:.5rem}.shot.void span{position:relative;align-self:end;padding-bottom:.6rem}
+.wParts li{display:flex;justify-content:space-between;gap:.8rem;padding:.14rem 0;font-size:.86rem;color:var(--ink2)}.wParts b{font-weight:600;white-space:nowrap;color:var(--ink)}
+.wParts .sum{border-top:1px solid var(--line);margin-top:.2rem;padding-top:.35rem;color:var(--ink);font-weight:620}
+.wTodo h4{font-size:.92rem;color:var(--ink2);margin-bottom:.35rem}
+.wTodo{margin-top:.5rem}.wTodo ul{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem}.wTodo li{padding:.18rem .6rem;border-radius:var(--pill);background:var(--warn-soft);color:var(--warn);font-size:.84rem}
+/* écran très bas (zoom 150 %) : le face-à-face et l'équipe tiennent sans défiler */
+@media(max-height:560px){.cmpCard img{height:3.5rem}.cmpName,.cmpVal{min-height:1.9rem}.cmpBox{padding-top:.7rem}.mate .art.who{width:5rem}.dList .item.mate{gap:.4rem;padding:.7rem}.duties{margin:.3rem 0 0}.dNav{gap:0}.dNav button{min-height:3.1rem;padding:.2rem;gap:.1rem}.dNav .ico{width:1.2rem;height:1.2rem}}
+/* fond bleuté d'une pièce au panier : les petits textes restent lisibles */
+.dGrid .optRow.incart :is(.brand,.stock,.kpi small){color:var(--ink2)}
+@media(max-width:900px){.dHead{gap:.8rem}.dStats{gap:1rem}}
+/* ---------- Ce qui manque au montage : une pastille mène au bon rayon */
+.dMiss{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;flex:0 1 auto}.pile{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}.pile b{margin-right:.15rem;font-weight:600;color:var(--ink)}.dHint:has(.dMiss:not([hidden])){justify-content:flex-start;align-items:center;gap:.4rem .8rem;padding-bottom:.7rem}.dMiss[hidden]{display:none}
+#desk .need{min-height:2.45rem;padding:0 .95rem;font-size:.88rem;font-weight:560;background:var(--warn-soft);color:var(--warn);box-shadow:inset 0 0 0 1px rgba(255,200,97,.35)}#desk .need:hover{background:var(--warn);color:#241700}
+#desk .need{gap:.35rem}#desk .need::before{content:"+";font-weight:680}#desk .need.n-have::before{content:"✓"}#desk :is(.need.n-way,.need.n-cart){background:var(--act-soft);color:#bcd8ff;box-shadow:inset 0 0 0 1px rgba(125,180,255,.4)}#desk :is(.need.n-way,.need.n-cart):hover{background:var(--act);color:#08162c}#desk :is(.need.n-way,.need.n-cart)::before{content:none}
+#desk .need.n-have{background:var(--ok-soft);color:var(--ok);box-shadow:inset 0 0 0 1px rgba(90,220,150,.35)}#desk .need.n-have:hover{background:var(--ok);color:#04210f}
+.wTodo li.go{padding:0;background:none}
+/* ---------- Recherche */
+#desk .find{position:relative;flex:none;display:flex;align-items:center}.find svg{position:absolute;left:.8rem;width:1.1rem;height:1.1rem;fill:none;stroke:var(--ink3);stroke-width:2.2;stroke-linecap:round;pointer-events:none}
+.find input{width:100%;min-height:2.75rem;padding:0 2.7rem 0 2.35rem;font-size:.95rem}
+#desk .find .x{position:absolute;right:.2rem;width:2.4rem;min-height:2.4rem;padding:0;background:none;box-shadow:none;font-size:0}#desk .find .x[hidden]{display:none}
+#desk .tools .chips button.none{opacity:.45}
+@media(max-width:899px){#desk .find{width:10rem}#desk .find~select{margin-left:0}}
+/* ---------- Mouvement : l'onglet arrive en douceur, la photo avance sous la souris */
+.dBody.come>*{animation:come .26s var(--in) both}@keyframes come{from{opacity:0;translate:0 .5rem}}
+.dGrid .pic img{transition:transform .28s var(--in)}.dGrid .optRow:hover .pic img{transform:scale(1.05)}
+@media(prefers-reduced-motion:reduce){.dBody.come>*{animation:none}.dGrid .optRow:hover .pic img{transform:none}}
+/* ---------- Comptes : deux colonnes pleines, pas de troisième vide */
+@media(min-width:1000px){.t-books .dCols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.medals{align-content:start}
+/* bouton indisponible : éteint, mais on lit encore ce qu'il ferait */
+#desk .dList button:disabled{opacity:1;background:none;color:var(--ink2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+#desk .sure p,#desk .sure .dWhy,#desk .sure>span{text-wrap:balance}
+.wInfo{display:flex;flex-direction:column}.wInfo .wParts{order:1;margin-top:.7rem} /* ce qui reste à faire passe avant les prix */
+/* « Mes pièces » : ses rayons à elle, et le nombre bien visible sur chaque photo */
+.dGrid .subs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 .3rem}
+.dGrid .subs button{flex:none;min-height:2.5rem;padding:0 .9rem;white-space:nowrap}
+.dGrid .pic{position:relative}.pic .qty{position:absolute;right:.5rem;bottom:.5rem;padding:.18rem .7rem;border-radius:99px;background:var(--act);color:#08162c;font-size:1.15rem;font-weight:700;line-height:1.35}
+#desk .side .dTools .chips button:last-child{margin-top:.5rem}
+
+/* Pièce de portable pas encore disponible : photo assombrie, cadenas au milieu, la quête à finir dessous */
+.dGrid .optRow.locked .pic img{opacity:.38;filter:saturate(.4)}.dGrid .optRow.locked:hover .pic img{transform:none}
+.pic .pad{position:absolute;inset:0;margin:auto;width:3.6rem;height:3.6rem;display:grid;place-items:center;border-radius:50%;background:rgba(14,17,25,.78);box-shadow:0 0 0 1px rgba(255,255,255,.18),0 .5rem 1.4rem rgba(0,0,0,.4)}
+.pad svg,.insLock svg{width:1.8rem;height:1.8rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dGrid .optRow.locked .stock{color:var(--ink);font-weight:600}.dGrid .optRow.locked .price{color:var(--ink2)}
+.insLock{display:flex;align-items:center;gap:.7rem;margin:0;font-size:1.1rem;font-weight:600}
