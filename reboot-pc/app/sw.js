@@ -18,5 +18,6 @@ self.addEventListener('fetch', e => {
   const q = e.request, u = new URL(q.url); if (q.method!=='GET') return;
   if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) return e.respondWith(caches.open(FONTS).then(async c => (await c.match(q)) || fetch(q).then(r => { if (r.ok) c.put(q,r.clone()); return r; })));
   if (!q.url.startsWith(ROOT) || u.searchParams.has('h')) return; const f = u.pathname.slice(new URL(ROOT).pathname.length) || 'index.html'; if (!FILES[f]) return;
-  e.respondWith((async () => { const c = await caches.open(BOX), k = key(f), had = await c.match(k); if (had) return had; const r = await fetch(q); if (r.ok && LATER.test(f)) e.waitUntil(c.put(k,r.clone()).catch(() => {})); return r; })());
+  e.respondWith((async () => { const c = await caches.open(BOX), k = key(f), had = await c.match(k); if (had) return had; // demandé avec son empreinte : jamais une copie périmée ; et rangé seulement si c'est bien lui
+    let r; try { r = await fetch(k); } catch { return fetch(q); } if (r.ok && LATER.test(f)) { const x = r.clone(); e.waitUntil(x.arrayBuffer().then(async b => { if (hex(await crypto.subtle.digest('SHA-256',b))===FILES[f][0]) await c.put(k,new Response(b,{ headers:{ 'content-type':r.headers.get('content-type') || 'application/octet-stream' } })); }).catch(() => {})); } return r; })());
 });
