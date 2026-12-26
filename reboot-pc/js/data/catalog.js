@@ -45,13 +45,19 @@ export const CATALOG = {
   zenix_pano_b: { slot:'case', tier:'elite', brand:'Zenix', name:'Panorama 9 Noir', buy:259, sell:319, spec:['Vitré panoramique','Carte graphique 420 mm max','Radiateur 360 mm'], maxGpu:420, maxCooler:175, rad:360, look:'pano_b', tone:'#a86bff' },
   vertex_orla: { slot:'case', tier:'elite', brand:'Vertex', name:'Orla Or', buy:449, sell:549, spec:['Noir et or, verre courbe','Carte graphique 430 mm max','Radiateur 360 mm'], maxGpu:430, maxCooler:175, rad:360, look:'gold', tone:'#ffb347' },
   vertex_prisme: { slot:'case', tier:'elite', brand:'Vertex', name:'Prisme Open', buy:389, sell:479, spec:['Tour ouverte à poignées','Carte graphique 450 mm max','Radiateur 360 mm'], maxGpu:450, maxCooler:175, rad:360, look:'open', tone:'#ff3b4a' },
+  zenix_titane: { slot:'case', tier:'elite', lux:true, brand:'Zenix', name:'Panorama Titane', buy:899, sell:1040, spec:['Titane brossé et verre','Carte graphique 420 mm max','Radiateur 360 mm'], maxGpu:420, maxCooler:175, rad:360, look:'titane', tone:'#39d0ff' },
+  vertex_royale: { slot:'case', tier:'elite', lux:true, brand:'Vertex', name:'Orla Royale', buy:1390, sell:1600, spec:['Blanc et or, verre courbe','Carte graphique 430 mm max','Radiateur 360 mm'], maxGpu:430, maxCooler:175, rad:360, look:'royale', tone:'#ffcf6b' },
 
   azuro_x870: { slot:'motherboard', tier:'elite', brand:'Azuro', name:'X870 Apex', buy:429, sell:499, spec:['Socket AM5','Mémoire DDR5','Haut de gamme'], socket:'AM5', ram:'DDR5', tint:'#0d0f14', silver:true },
   azuro_z890: { slot:'motherboard', tier:'elite', brand:'Azuro', name:'Z790 Apex', buy:389, sell:459, spec:['Socket LGA1700','Mémoire DDR5','Haut de gamme'], socket:'LGA1700', ram:'DDR5', tint:'#15100c' },
+  azuro_x870x: { slot:'motherboard', tier:'elite', lux:true, brand:'Azuro', name:'X870 Extrême', buy:849, sell:980, spec:['Socket AM5','Mémoire DDR5','Blindage titane'], socket:'AM5', ram:'DDR5', tint:'#0b1017', heat:'titane' },
+  azuro_z790x: { slot:'motherboard', tier:'elite', lux:true, brand:'Azuro', name:'Z790 Royale', buy:1190, sell:1370, spec:['Socket LGA1700','Mémoire DDR5','Blindage doré'], socket:'LGA1700', ram:'DDR5', tint:'#14100a', heat:'or' },
 
   amdor_r7x3d: { slot:'cpu', tier:'elite', brand:'Amdor', name:'R7 9800X3D', buy:469, sell:529, spec:['Socket AM5','8 cœurs','120 W'], socket:'AM5', cores:8, tdp:120, perf:1.42 },
   amdor_r9: { slot:'cpu', tier:'elite', brand:'Amdor', name:'R9 9950X', buy:569, sell:649, spec:['Socket AM5','16 cœurs','170 W'], socket:'AM5', cores:16, tdp:170, perf:1.36 },
   intrel_i9: { slot:'cpu', tier:'elite', brand:'Intrel', name:'Core 9 14900K', buy:499, sell:569, spec:['Socket LGA1700','24 cœurs','180 W'], socket:'LGA1700', cores:24, tdp:180, perf:1.3 },
+  amdor_r9x3d: { slot:'cpu', tier:'elite', lux:true, brand:'Amdor', name:'R9 9950X3D', buy:899, sell:1030, spec:['Socket AM5','16 cœurs','170 W'], socket:'AM5', cores:16, tdp:170, perf:1.52 },
+  intrel_i9x: { slot:'cpu', tier:'elite', lux:true, brand:'Intrel', name:'Core 9 14990KS', buy:1290, sell:1480, spec:['Socket LGA1700','32 cœurs','240 W'], socket:'LGA1700', cores:32, tdp:240, perf:1.6 },
 
   glacia_360: { slot:'cooler', tier:'elite', brand:'Glacia', name:'Vision 360', buy:249, sell:299, spec:['Liquide à écran','Jusqu’à 360 W','Radiateur 360 mm'], cools:360, height:55, kind:'aio', rad:360 },
   corsaro_h360: { slot:'cooler', tier:'elite', brand:'Corsaro', name:'Hydro 360 LCD', buy:229, sell:279, spec:['Liquide à écran','Jusqu’à 340 W','Radiateur 360 mm'], cools:340, height:55, kind:'aio', rad:360 },
@@ -60,20 +66,32 @@ export const CATALOG = {
   glacia_orange: { slot:'cooler', tier:'elite', brand:'Glacia', name:'Custom Ambre', buy:549, sell:649, spec:['Sur mesure, orange','Jusqu’à 480 W','Plaque de distribution'], cools:480, height:55, kind:'loop', rad:360, color:'#ff7d14', res:'plate' },
   glacia_red: { slot:'cooler', tier:'elite', brand:'Glacia', name:'Custom Rubis', buy:649, sell:769, spec:['Sur mesure, rouge','Jusqu’à 500 W','Radiateur 360 mm'], cools:500, height:55, kind:'loop', rad:360, color:'#ff1f37', res:'tube' },
   glacia_violet: { slot:'cooler', tier:'elite', brand:'Glacia', name:'Custom Améthyste', buy:749, sell:899, spec:['Sur mesure, violet','Jusqu’à 520 W','Plaque de distribution'], cools:520, height:55, kind:'loop', rad:360, color:'#9b45ff', res:'plate' },
+  glacia_diamant: { slot:'cooler', tier:'elite', lux:true, brand:'Glacia', name:'Custom Diamant', buy:1090, sell:1260, spec:['Sur mesure, blanc pur','Jusqu’à 600 W','Plaque de distribution'], cools:600, height:55, kind:'loop', rad:360, color:'#dff3ff', res:'plate', pale:true },
+  glacia_soleil: { slot:'cooler', tier:'elite', lux:true, brand:'Glacia', name:'Custom Soleil', buy:1490, sell:1720, spec:['Sur mesure, or liquide','Jusqu’à 700 W','Radiateur 360 mm'], cools:700, height:55, kind:'loop', rad:360, color:'#ffc400', res:'tube', metal:'or' },
 
   corsaro_d5x: { slot:'ram', tier:'elite', brand:'Corsaro', name:'Dominor 2×32 Go', buy:269, sell:319, spec:['DDR5 RGB','64 Go'], ram:'DDR5', gb:64, color:'#c9ccd2', halo:true },
+  corsaro_d5t: { slot:'ram', tier:'elite', lux:true, brand:'Corsaro', name:'Dominor Titane 2×64 Go', buy:690, sell:800, spec:['DDR5 RGB','128 Go'], ram:'DDR5', gb:128, color:'#7d8794', halo:true },
+  kingstar_d5r: { slot:'ram', tier:'elite', lux:true, brand:'Kingstar', name:'Furia Royale 2×96 Go', buy:1190, sell:1370, spec:['DDR5 RGB','192 Go'], ram:'DDR5', gb:192, color:'#d6a640', ink:'#2a1c05' },
 
   sumsang_4t: { slot:'ssd', tier:'elite', brand:'Sumsang', name:'Turbo Pro 4 To', buy:309, sell:369, spec:['SSD M.2','4 To'], gb:4000 },
+  sumsang_8t: { slot:'ssd', tier:'elite', lux:true, brand:'Sumsang', name:'Turbo Ultra 8 To', buy:890, sell:1025, spec:['SSD M.2','8 To'], gb:8000 },
+  sumsang_16t: { slot:'ssd', tier:'elite', lux:true, brand:'Sumsang', name:'Turbo Ultra 16 To', buy:1790, sell:2060, spec:['SSD M.2','16 To'], gb:16000 },
 
   corsaro_1200: { slot:'psu', tier:'elite', brand:'Corsaro', name:'Volt 1200', buy:259, sell:309, spec:['1200 W'], watts:1200 },
   corsaro_1600: { slot:'psu', tier:'elite', brand:'Corsaro', name:'Volt Titane 1600', buy:449, sell:529, spec:['1600 W'], watts:1600 },
+  corsaro_2000: { slot:'psu', tier:'elite', lux:true, brand:'Corsaro', name:'Volt Platine 2000', buy:690, sell:800, spec:['2000 W'], watts:2000 },
+  corsaro_2500: { slot:'psu', tier:'elite', lux:true, brand:'Corsaro', name:'Volt Royal 2500', buy:990, sell:1140, spec:['2500 W'], watts:2500 },
 
   amdor_98: { slot:'gpu', tier:'elite', brand:'Amdor', name:'RX 9080 XTX', buy:1049, sell:1179, spec:['332 mm','355 W'], length:332, watts:355, fps:205, fans:3, color:'#17181b', accent:'#f26322' },
   nvidor_80i: { slot:'gpu', tier:'elite', brand:'Nvidor', name:'GX 5080 Givre', buy:1199, sell:1349, spec:['340 mm','360 W'], length:340, watts:360, fps:228, fans:3, color:'#e6e8ec', accent:'#9aa3ad', light:true },
   nvidor_59: { slot:'gpu', tier:'elite', brand:'Nvidor', name:'GX 5090 Astral', buy:2090, sell:2330, spec:['360 mm','575 W'], length:360, watts:575, fps:320, fans:3, color:'#111216', accent:'#d9b266' },
+  amdor_99: { slot:'gpu', tier:'elite', lux:true, brand:'Amdor', name:'RX 9090 Infini', buy:3490, sell:3990, spec:['350 mm','520 W'], length:350, watts:520, fps:385, fans:3, color:'#4a0d14', accent:'#ff5a3c' },
+  nvidor_69: { slot:'gpu', tier:'elite', lux:true, brand:'Nvidor', name:'GX 6090 Titan', buy:5990, sell:6890, spec:['365 mm','600 W'], length:365, watts:600, fps:480, fans:3, color:'#efe9dc', accent:'#d9a63f', light:true },
 
   glacia_halo: { slot:'fan', tier:'elite', brand:'Glacia', name:'Halo 120', buy:29, sell:39, spec:['120 mm','Double anneau lumineux'], style:'halo' },
   glacia_lcd: { slot:'fan', tier:'elite', brand:'Glacia', name:'Vision 120', buy:55, sell:72, spec:['120 mm','Écran au centre'], style:'screen' },
+  glacia_nova: { slot:'fan', tier:'elite', lux:true, brand:'Glacia', name:'Nova 120', buy:99, sell:119, spec:['120 mm','Blanc, double anneau'], style:'halo', frame:'pano_w' },
+  glacia_infini: { slot:'fan', tier:'elite', lux:true, brand:'Glacia', name:'Infini 120', buy:169, sell:199, spec:['120 mm','Cadre doré, écran'], style:'screen', frame:'or' },
 
   // PC portables des clients (jamais en vente) et leurs pièces : réparés à partir de 5 étoiles
   lap_silver: { slot:'laptop', brand:'Azuro', name:'Book 15', buy:899, sell:949, spec:['PC portable','15 pouces'], tone:'#c9cdd2', keys:'#1b1d21' },

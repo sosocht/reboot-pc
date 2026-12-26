@@ -17,6 +17,8 @@ const REFS = {
     ['vertex_orla','azuro_x870','amdor_r9','glacia_orange','corsaro_d5x','sumsang_4t','corsaro_1200','amdor_98','glacia_halo'],
     ['vertex_prisme','azuro_x870','amdor_r7x3d','glacia_red','corsaro_d5x','sumsang_4t','corsaro_1200','nvidor_80i','glacia_halo'],
     ['zenix_pano_b','azuro_z890','intrel_i9','glacia_violet','corsaro_d5x','sumsang_4t','corsaro_1200','nvidor_59','glacia_lcd'],
+    ['vertex_royale','azuro_z790x','intrel_i9x','glacia_soleil','kingstar_d5r','sumsang_16t','corsaro_2500','nvidor_69','glacia_infini'],
+    ['zenix_titane','azuro_x870x','amdor_r9x3d','glacia_diamant','corsaro_d5t','sumsang_8t','corsaro_2000','amdor_99','glacia_nova'],
   ],
 };
 const memo = {};

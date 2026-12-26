@@ -41,13 +41,16 @@ const spill = led => lit(led, 'spill', () => { const m = std('#000000', 1, 0, { 
 const paint = (key, color, roughness, metalness, x) => once(key, () => std(color, roughness, metalness, x));
 const white = () => paint('lacq', '#d6dae0', .34, .05), black = () => paint('glossk', '#0d0e11', .24, .45), anod = () => paint('anod', '#2a2d33', .34, .8), red = () => paint('anodr', '#b3121f', .3, .75);
 const gold = () => once('bgold', () => { const m = std('#e0b566', .32, 1, { roughnessMap:Art.brushed() }); m.userData.scale = .06; return m; });
+const titan = () => once('titan', () => { const m = std('#8b8f96', .36, .92, { roughnessMap:Art.brushed() }); m.userData.scale = .06; return m; });
 const glassFront = () => once('glassf', () => Art.glassy(std('#10161c', .03, .2, { transparent:true, opacity:.1, depthWrite:false, side:2 })));
 export const clearGlass = () => once('glassp', () => Art.glassy(std('#141b22', .03, .25, { transparent:true, opacity:.13, depthWrite:false, side:2 })));
 export const SKIN = {
-  pano_w:{ shell:white, inner:white, fan:white, trim:white, decal:'#3a3f46' },
-  pano_b:{ shell:black, inner:() => K.case, fan:() => K.plastic, trim:black, decal:'#c8ccd2' },
-  gold:{ shell:black, inner:black, fan:black, trim:gold, decal:'#e0b566' },
+  pano_w:{ form:'flat', shell:white, inner:white, fan:white, trim:white, decal:'#3a3f46' },
+  pano_b:{ form:'flat', shell:black, inner:() => K.case, fan:() => K.plastic, trim:black, decal:'#c8ccd2' },
+  gold:{ form:'curve', shell:black, inner:black, fan:black, trim:gold, decal:'#e0b566' },
   open:{ shell:anod, inner:() => K.dark, fan:() => K.plastic, trim:red, decal:'#e8e9ec' },
+  titane:{ form:'flat', shell:titan, inner:() => K.case, fan:() => K.plastic, trim:() => paint('anodb', '#1c79d8', .3, .75), decal:'#f4f6f9' },
+  royale:{ form:'curve', shell:white, inner:white, fan:white, trim:gold, decal:'#9c742c' },
 };
 
 // ---------- Ventilateurs : cadre et anneaux fusionnés avec le décor, une seule géométrie par rotor
@@ -98,11 +101,15 @@ export function eliteCase(g, b, led, look) {
   // couvercle de l'alimentation et son filet
   b.add(G.rbox(.018,.026,.05,.004), KC, .176,-.13,-.077); // passe-câble d'où sort la façade
   b.add(G.box(.2154,.002,.1715), KC, -.1012,-.121,-.00575); /* touche le dos et le plateau */ b.add(G.box(.19,.003,.0024), led, -.1,-.121,.0798);
-  if (look==='pano_w' || look==='pano_b') {
+  if (S.form==='flat') {
     b.add(G.box(.0028,.43,.205), glassFront(), .2158,0,.002);
     for (const s of [-1,1]) b.add(G.rbox(.014,.012,.214,.003), KC, .215,s*.2205,0);
     b.add(G.rbox(.012,.448,.012,.003), KC, .2135,0,-.1015);
-  } else if (look==='gold') {
+    if (look==='titane') { // montants usinés de part et d'autre du verre, filets bleus en haut et en bas
+      for (const s of [-1,1]) for (const [d,h] of [[.099,.43],[.0905,.4],[.082,.37]]) b.add(G.rbox(.0056,h,.0046,.0014), KC, .2198,0,s*d);
+      for (const s of [-1,1]) { b.add(G.box(.0016,.0026,.2), T, .2226,s*.2175,0); b.add(G.box(.41,.0026,.0016), T, .004,s*.2245,.1076); }
+    }
+  } else if (S.form==='curve') {
     // façade en verre bombé : deux plateaux au bord arrondi, filets dorés qui suivent la courbe
     const R = .353, half = .3, cx = .228-R, edge = y => curve(Array.from({ length:13 }, (_,i) => { const a = -half+i*half/6; return V(cx+Math.cos(a)*R, y, Math.sin(a)*R); }));
     b.add(new THREE.CylinderGeometry(R,R,.428,40,1,true,PI/2-half,half*2), glassFront(), cx,0,0);
@@ -113,6 +120,7 @@ export function eliteCase(g, b, led, look) {
     for (const s of [-1,1]) { b.add(G.box(.4,.003,.003), T, -.0095,s*.2268,.1062); b.add(G.box(.41,.003,.003), T, -.005,s*.2268,-.1062); }
     b.add(G.box(.41,.0022,.0022), T, .004,-.2275,.108);
     for (let i=0;i<5;i++) b.add(G.box(.0014,.0024,.15-i*.022), T, .2238,-.2395+i*.0001,0);
+    if (look==='royale') for (const s of [-1,1]) for (const a of [.27,.243,.216]) b.add(G.cyl(.0022,.428,10), T, cx+Math.cos(a)*(R+.0024),0,s*Math.sin(a)*(R+.0024)); // tiges dorées qui suivent le verre
   } else {
     // tour ouverte : cadre à pans coupés, poignées et patins en tube, équerres anodisées
     const oct = (w,h,c) => [[-w+c,-h],[w-c,-h],[w,-h+c],[w,h-c],[w-c,h],[-w+c,h],[-w,h-c],[-w,-h+c]];
@@ -162,8 +170,8 @@ const mounts = () => [[0,.05],[0,-.05]].map(([x,y]) => V(BC.x-.005+x, BC.y+.07+y
 export function loopCooler(id, led) {
   const p = CATALOG[id], A = ANCHOR.cooler, g = grp(), world = grp(), b = new Batch(), rotors = [], liq = liquid(led, p.color), acr = acrylic();
   world.position.copy(A).negate(); g.add(world);
-  const metal = id==='glacia_orange' || id==='glacia_violet' ? gold() : K.nickel, plate = p.res==='plate';
-  radiator(b, world, rotors, led, id==='glacia_ice' ? SKIN.pano_w : SKIN.pano_b); g.userData.hold = hold(); b.add(G.plane(.082,.019), Art.decal(p.brand,82,19,id==='glacia_ice'?{ color:'#1f6f96' }:{}), -.05,.208,.031+.0594);
+  const metal = id==='glacia_orange' || id==='glacia_violet' || p.metal==='or' ? gold() : K.nickel, plate = p.res==='plate';
+  radiator(b, world, rotors, led, id==='glacia_ice' || p.pale ? SKIN.pano_w : SKIN.pano_b); g.userData.hold = hold(); b.add(G.plane(.082,.019), Art.decal(p.brand,82,19,id==='glacia_ice' || p.pale?{ color:'#1f6f96' }:{}), -.05,.208,.031+.0594);
   // bloc processeur : semelle, cadre, couvercle transparent sur le liquide
   const z = A.z; b.add(G.rbox(.04,.04,.005,.001), K.copper, A.x,A.y,z+.0025);
   for (const s of [-1,1]) { b.add(G.box(.014,.022,.0028), metal, A.x,A.y+s*.036,z+.0072); b.add(G.cyl(.0052,.006,18), metal, A.x,A.y+s*.05,z+.0054, PI/2); b.add(G.box(.012,.022,.0024), metal, A.x,A.y+s*.043,z+.0062); }
@@ -241,6 +249,6 @@ export function aio360(id, led) {
 // Ventilateur arrière haut de gamme : double anneau, ou écran au centre
 export function eliteFan(id, led) {
   const p = CATALOG[id], g = grp(), b = new Batch(), rotors = [];
-  fanUnit(b, g, rotors, { x:0, y:0, z:0, dir:'x', size:.12, led, skin:SKIN.pano_b, halo:p.style==='halo', screen:p.style==='screen' ? screenMat(led,'#c79bff','64%','FAN') : null, brand:p.brand });
+  fanUnit(b, g, rotors, { x:0, y:0, z:0, dir:'x', size:.12, led, skin:p.frame==='or' ? { ...SKIN.gold, fan:() => paint('satgold', '#d8a94e', .34, .95) } : SKIN[p.frame||'pano_b'], halo:p.style==='halo' || !!p.lux, screen:p.style==='screen' ? screenMat(led,p.lux?'#ffcf6b':'#c79bff','64%','FAN') : null, brand:p.brand });
   b.flush(g); g.userData.rotors = rotors; if (p.style==='halo') { const cap = new THREE.Mesh(disk(.0185), Art.hub(p.brand)); cap.position.z = .0099; rotors[0].add(cap); } return g;
 }

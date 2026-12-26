@@ -16,7 +16,7 @@ const V = new THREE.Vector3(), N = new THREE.Vector3(), Q = new THREE.Quaternion
 const START = { case:[-.55,.25], motherboard:[-.3,.25], cpu:[-.2,.35], cooler:[-.35,.1], ram:[-.3,.2], ssd:[-.2,.45], psu:[-.5,.62], gpu:[-.35,.3], fan:[-.45,.2], laptop:[-.5,.18], lmb:[-.25,.35], lbat:[-.25,.3], lfan:[-.25,.3], lram:[-.2,.3] };
 // Le deuxième repère d'un boîtier parle de sa façade : percée seulement sur les modèles grillagés
 const GLASS = ['Façade en verre','Les ventilateurs se voient derrière : ils font entrer l’air frais.'];
-const FRONT = { wood:['Façade en lattes de bois','L’air frais passe entre les lattes. Ne les bouche pas.'], white:GLASS, pano_w:GLASS, pano_b:GLASS, gold:GLASS, open:['Tour ouverte','Rien ne la ferme de ce côté : l’air circule librement.'] };
+const FRONT = { wood:['Façade en lattes de bois','L’air frais passe entre les lattes. Ne les bouche pas.'], white:GLASS, pano_w:GLASS, pano_b:GLASS, gold:GLASS, titane:GLASS, royale:GLASS, open:['Tour ouverte','Rien ne la ferme de ce côté : l’air circule librement.'] };
 // Studio sombre : lumière de face douce, deux contre-jours pour détacher les pièces noires, halo derrière la pièce
 function studio(g) {
   const s = g.studio(); s.environmentIntensity = 1.55;

@@ -70,7 +70,7 @@ function port(b, y, h, w, m, kind) { // connecteur de la face arrière, ouvertur
   b.add(G.box(.018,h,w), K.steel, -.1135,y,.001+w/2); b.add(G.box(.0006,h*.78,w*.74), K.hole, -.1227,y,.001+w/2); if (m) b.add(G.box(.0012,h*.6,w*.2), m, -.1228,y,.001+w/2); if (kind==='rj') b.add(G.box(.0007,h*.3,w*.16), K.hole, -.1228,y,.001+w*.84);
 }
 export function motherboard(id, led) {
-  const p = CATALOG[id], g = grp(), b = new Batch(), w=.244, h=.305, am5 = p.socket==='AM5', hs = am5?K.silver:K.smoke, cx=-.005, cy=.07;
+  const p = CATALOG[id], g = grp(), b = new Batch(), w=.244, h=.305, am5 = p.socket==='AM5', hs = p.heat==='or'?once('mbor',()=>mat('#cfa14e',.38,.95)):p.heat==='titane'?once('mbti',()=>fine(brush('#8793a3',.36))):am5?K.silver:K.smoke, cx=-.005, cy=.07;
   b.add(G.box(w,h,.0016), K.dark); b.add(G.plane(w,h), Art.boardArt(id), 0,0,.00085); b.add(G.plane(w,h), Art.boardBackArt(id), 0,0,-.00085, 0,PI);
   // contre-plaque du socket, au dos : un cadre métal et ses quatre vis
   b.add(once('backplate',()=>slab([[-.04,-.043],[.04,-.043],[.047,-.036],[.047,.036],[.04,.043],[-.04,.043],[-.047,.036],[-.047,-.036]],.0012,0,[quad(-.018,-.022,.018,.022)])), K.steel, cx,cy,-.0021); for (const s of [-1,1]) for (const q of [-1,1]) b.add(G.cyl(.0036,.001,12), K.nickel, cx+q*.034,cy+s*.0385,-.0023, PI/2);
@@ -86,6 +86,10 @@ export function motherboard(id, led) {
   b.add(G.box(.028,.11,.0024), K.chip, -.082,.062,.0019); b.add(G.box(.072,.014,.0016), K.chip, -.016,.1362,.0014); // tampons thermiques sous les radiateurs
   const fin = once('finV', () => slab([[-.017,-.064],[.017,-.064],[.017,.05],[.006,.064],[-.017,.064]],.026,.0012)); b.add(fin, hs, -.082,.066,.003); for (let i=0;i<13;i++) b.add(G.box(.0355,.0018,.0085), K.hole, -.082,.01+i*.0086,.0262); b.add(G.plane(.02,.1), Art.heatArt(id,20,100), -.0855,.06,.0308); b.add(G.box(.0205,.1005,.0014), hs, -.0855,.06,.03);
   if (p.tier && led) { b.add(G.box(.0026,.108,.0012), led, -.0712,.058,.0296); b.add(G.box(.046,.0022,.0012), led, .066,-.0445,.009); }
+  if (p.lux) { // grand blindage du bas, vissé, avec son nom et son filet lumineux
+    b.add(G.rbox(.152,.037,.0125,.0016), hs, -.021,-.1125,.0077); b.add(G.plane(.11,.017), label(p.name.toUpperCase(),.11,.017,{ bg:p.heat==='or'?'#1b1408':'#10151c', fg:p.heat==='or'?'#f0c766':'#dfe8f2' }), -.021,-.1115,.01405); if (led) for (const y of [-.0985,-.1265]) b.add(G.box(.13,.0018,.0012), led, -.021,y,.0142);
+    for (const x of [-.091,.049]) for (const y of [-.099,-.126]) { b.add(G.cyl(.0024,.001,16), K.nickel, x,y,.0143, PI/2); b.add(G.box(.0032,.0005,.0004), K.hole, x,y,.0149); }
+  }
   b.add(G.rbox(.082,.02,.02,.0014), hs, -.016,.1362,.012); for (let i=0;i<11;i++) b.add(G.box(.0018,.0205,.007), K.hole, -.051+i*.007,.1362,.0192);
   // prises arrière, dans leur plaque
   b.add(G.box(.0008,.1272,.0192), K.slot, -.1217,.08625,.0088);
@@ -110,7 +114,7 @@ export function motherboard(id, led) {
 }
 const mat2 = c => once('m2'+c, () => mat(c,.45));
 export function cpu(id) {
-  const p=CATALOG[id], g=grp(), b=new Batch(), amd=p.socket==='AM5', w=amd?.04:.0375, h=amd?.04:.045, ihs=once(p.tier?'ihsE':'ihs',()=>mat(p.tier?'#e0b257':'#bab8b2',.36,.95)); /* capot satiné : les stries d'aluminium brossé en faisaient une planche */
+  const p=CATALOG[id], g=grp(), b=new Batch(), amd=p.socket==='AM5', w=amd?.04:.0375, h=amd?.04:.045, ihs=once(p.lux?'ihsX':p.tier?'ihsE':'ihs',()=>mat(p.lux?'#2b2e35':p.tier?'#e0b257':'#bab8b2',.36,.95)); /* capot satiné : les stries d'aluminium brossé en faisaient une planche */
   b.add(G.box(w,h,.0011), once('cpupcb',()=>mat('#1a4a31',.45,.1))); b.add(G.plane(w,h), Art.padsArt(), 0,0,-.0006, PI); b.add(G.box(.0016,.0016,.0002), K.gold, -w/2+.0022,-h/2+.0022,.0006);
   if (amd) { const R=.0182, n=.0042, d=.0036, pts=[]; for (let k=0;k<4;k++) { const c=Math.cos(k*PI/2),s=Math.sin(k*PI/2), q=[[-R+.002,-R],[-.0105,-R],[-.0105,-R+d],[-.0105+n,-R+d],[-.0105+n,-R],[.0105-n,-R],[.0105-n,-R+d],[.0105,-R+d],[.0105,-R],[R-.002,-R]]; q.forEach(([x,y]) => pts.push([x*c-y*s,x*s+y*c])); } b.add(once('ihsA',()=>slab(pts,.0028,.0004)), ihs, 0,0,.0005); for (let k=0;k<4;k++) { b.push(0,0,0,0,0,k*PI/2); for (const s of [-1,1]) for (let i=0;i<3;i++) b.add(G.box(.0007,.0012,.0006), i%2?K.cream:K.gold, s*(.0084)+(i-1)*.0011,-.0166,.0008); b.pop(); } }
   else { b.add(G.rbox(.0332,.0408,.0014,.0006), ihs, 0,0,.0011); b.add(once('ihsI',()=>slab([[-.0142,-.0188],[.0142,-.0188],[.0142,.0188],[-.0142,.0188]],.0022,.0005)), ihs, 0,0,.0011); for (const s of [-1,1]) b.add(G.box(.004,.0012,.0004), K.gold, s*.012,-.0214,.0006); }
@@ -163,7 +167,7 @@ export function ssd(id) {
   b.add(G.plane(.062,.0198), Art.ssdArt(id), -.0056,0,.00312); return done(b,g,{ userData:{ screws:[onB(-.053,-.0125,.006)] } });
 }
 // Gamme Corsaro : même encombrement (vis et câbles), mais finition, liseré d'arête et grille propres à chaque modèle
-const PSU = { corsaro_1000:{ grid:'square', trim:()=>K.silver, shell:()=>once('psuHX',()=>powder('#565b64',.5,.6)) }, corsaro_1200:{ grid:'bars', trim:()=>K.gold }, corsaro_1600:{ grid:'hex', trim:()=>K.gold, shell:()=>brushedFront() } };
+const PSU = { corsaro_1000:{ grid:'square', trim:()=>K.silver, shell:()=>once('psuHX',()=>powder('#565b64',.5,.6)) }, corsaro_1200:{ grid:'bars', trim:()=>K.gold }, corsaro_1600:{ grid:'hex', trim:()=>K.gold, shell:()=>brushedFront() }, corsaro_2000:{ grid:'hex', trim:()=>K.nickel, shell:()=>once('psuPt',()=>powder('#dfe3e9',.4,.25)) }, corsaro_2500:{ grid:'bars', trim:()=>K.dark, shell:()=>once('psuOr',()=>mat('#d2a248',.36,.95)) } };
 export function psu(id) {
   const p=CATALOG[id], g=grp(), b=new Batch(), cor=p.brand==='Corsaro', S=PSU[id]||{}; b.add(once('psub',()=>slab([[-.075,-.043],[.075,-.043],[.075,.043],[-.075,.043]],.15,.0012).translate(0,0,-.075)), S.shell?.()||K.dark); if (S.trim) for (const y of [-.0424,.0424]) for (const z of [-.0744,.0744]) b.add(G.box(.146,.0034,.0034), S.trim(), 0,y,z); for (const s of [-1,1]) b.add(G.plane(.146,.082), Art.psuArt(id), 0,0,s*.0752, 0,s<0?PI:0);
   // grille du ventilateur (dessous) et du dessus
@@ -194,6 +198,8 @@ export function gpu(id, led) {
   // tranche visible : logo, éclairage, prise d'alimentation
   b.add(G.rbox(L*.68,T-.02,.0045,.0012), c, L*.36,-T/2+.0015,z0+H-.0015); b.add(G.plane(L*.62,.03*Math.min(1,(T-.022)/.03)), Art.gpuSide(id), L*.345,-T/2+.0015,z0+H+.0009); b.add(G.rbox(L*.62,.0022,.0024,.0008), led, L*.345,-T+.0165,z0+H-.0008);
   const px=L*.8; b.add(G.box(.0205,.0105,.012), K.connector, px,-.0045,z0+H-.0058); for (let i=0;i<4;i++) for (let j=0;j<2;j++) { b.add(G.box(.0032,.0032,.0005), K.hole, px-.0066+i*.0044,-.0068+j*.0045,z0+H+.0002); b.add(G.box(.0009,.0009,.0006), K.gold, px-.0066+i*.0044,-.0068+j*.0045,z0+H+.0004); }
+  // modèles de luxe : deuxième filet sur la tranche, cadre et coins rapportés sur la plaque arrière
+  if (p.lux) { b.add(G.rbox(L*.62,.0018,.0022,.0007), c2, L*.345,-.0082,z0+H-.0008); for (const z of [.0022,.1098]) b.add(G.box(L-.012,.0012,.0018), c2, L/2,.0084,z0+z); b.add(G.box(.0018,.0012,.108), c2, L-.0044,.0084,z0+.056); b.add(G.box(L*.34,.0012,.0022), led, L*.2,.0085,z0+.0205); }
   // équerre et sorties vidéo
   const bw=p.fans===3?.058:.04; b.add(G.box(.0011,bw,.121), K.steel, 0,-bw/2+.0095,z0+.0585); b.add(G.box(.0125,bw,.0011), K.steel, -.0058,-bw/2+.0095,z0+.119); b.add(G.plane(.112,.04), Art.bracketArt(), -.0007,-.0105,z0+.056, 0,-PI/2); [[.0345,1],[.0595,1],[.0845,0]].forEach(([z,dp]) => { b.add(G.box(.0014,.0062,dp?.0172:.0158), K.steel, -.0009,-.002-.0255+.004,z0+.112-z); b.add(G.box(.0006,.0042,dp?.0148:.0132), K.hole, -.0018,-.0235,z0+.112-z); });
   const fs=[]; for (let i=0;i<n;i++) { const f=fanModel(D,null,false,p.brand,{frame:false,n:11}); f.rotation.x=PI/2; f.position.set(cx(i),-T+.0065,z0+H/2); f.scale.z=.5; g.add(f); fs.push(f); }
@@ -251,7 +257,7 @@ export function pcCase(led, id='zenix_h5') {
   const rot = S ? E.eliteCase(g,b,led,look) : null; b.flush(g);
   if (rot) g.userData.rotors = rot; else { const fs=[.13,.005].map(y=>{ const f=fanModel(.12,led,look==='white',BR); f.rotation.y=-PI/2; f.position.set(.186,y,.0); g.add(f); return f; }); collect(g,...fs); }
   const btn=new THREE.Mesh(G.cyl(.0075,.005,28),K.alu); btn.position.set(.162,Y+.005,.05); g.add(btn); const rg=new THREE.Mesh(G.tor(.0092,.0011,30),led); rg.rotation.x=PI/2; rg.position.set(.162,Y+.0045,.05); g.add(rg); g.userData.button=btn;
-  const panel=grp(), pb=new Batch(), edge = look==='gold' ? S.trim() : look==='pano_w' ? KC : K.slot; pb.add(G.box(.42,.452,.0032), S ? E.clearGlass() : K.glass); for (const s of [-1,1]) { pb.add(G.box(.42,S?.0056:.009,.0036), edge, 0,s*(S?.2225:.2215),0); if (!S || s<0) pb.add(G.box(.009,.452,.0036), edge, s*.2055,0,0); pb.add(G.cyl(.0062,.008,24), K.alu, -.198,s*.205,.004,PI/2); pb.add(G.cyl(.0035,.0004,6), K.hole, -.198,s*.205,.0082,PI/2); } pb.add(G.plane(.044,.013), Art.decal(BR,44,13,{color:S?logoC:'#c8ccd2'}), .168,S?-.206:-.2,.0022); pb.flush(panel,false); const gl = new THREE.Mesh(G.plane(.402,.434), sheen()); gl.position.z=.0024; gl.renderOrder=2; panel.add(gl); panel.position.z=Z+.001; g.add(panel); g.userData.panel=panel;
+  const panel=grp(), pb=new Batch(), edge = S?.form==='curve' ? S.trim() : look==='pano_w' || look==='titane' ? KC : K.slot; pb.add(G.box(.42,.452,.0032), S ? E.clearGlass() : K.glass); for (const s of [-1,1]) { pb.add(G.box(.42,S?.0056:.009,.0036), edge, 0,s*(S?.2225:.2215),0); if (!S || s<0) pb.add(G.box(.009,.452,.0036), edge, s*.2055,0,0); pb.add(G.cyl(.0062,.008,24), K.alu, -.198,s*.205,.004,PI/2); pb.add(G.cyl(.0035,.0004,6), K.hole, -.198,s*.205,.0082,PI/2); } pb.add(G.plane(.044,.013), Art.decal(BR,44,13,{color:S?logoC:'#c8ccd2'}), .168,S?-.206:-.2,.0022); pb.flush(panel,false); const gl = new THREE.Mesh(G.plane(.402,.434), sheen()); gl.position.z=.0024; gl.renderOrder=2; panel.add(gl); panel.position.z=Z+.001; g.add(panel); g.userData.panel=panel;
   return g;
 }
 export const buildPart = (slot, id, led) => slot==='case' ? pcCase(led, id) : ({ motherboard, cpu, paste, cooler, ram, ssd, psu, gpu, fan:rearFan, laptop, lmb, lbat, lfan, lram })[slot](id, led);
@@ -266,7 +272,7 @@ export function showPart(slot, id, led) {
 // Repères affichés dans la vue rapprochée : [x,y,z, direction visible, texte] dans le repère de la pièce
 export function points(slot, id) {
   const p = CATALOG[id], L = (p.length||0)/1000, T = p.fans===3?.058:.044;
-  const front = { mini:[.2225,.05,.085,1,0,0,'Ouïes : l’air frais entre ici'], wood:[.2303,.05,0,1,0,0,'Lames de bois : l’air passe entre'], white:[.2222,.05,0,1,0,0,'Façade en verre'], pano_w:[.2175,.02,0,1,0,0,'Façade en verre'], pano_b:[.2175,.02,0,1,0,0,'Façade en verre'], gold:[.2285,.05,0,1,0,0,'Verre bombé'], open:[.2222,.05,.096,1,0,0,'Cadre ouvert'] }[p.look];
+  const front = { mini:[.2225,.05,.085,1,0,0,'Ouïes : l’air frais entre ici'], wood:[.2303,.05,0,1,0,0,'Lames de bois : l’air passe entre'], white:[.2222,.05,0,1,0,0,'Façade en verre'], pano_w:[.2175,.02,0,1,0,0,'Façade en verre'], pano_b:[.2175,.02,0,1,0,0,'Façade en verre'], gold:[.2285,.05,0,1,0,0,'Verre bombé'], royale:[.2285,.05,0,1,0,0,'Verre bombé'], titane:[.2175,.02,0,1,0,0,'Façade en verre'], open:[.2222,.05,.096,1,0,0,'Cadre ouvert'] }[p.look];
   return ({
     case:[[.06,.0,.107,0,0,1,'Vitre en verre'],front||[.224,.05,0,1,0,0,'Façade percée : l’air frais entre ici'],[.162,.232,.05,0,1,0,'Bouton power'],[-.212,-.06,0,-1,0,0,'Sorties des cartes']],
     motherboard:[[-.005,.07,.01,0,0,1,`Socket ${p.socket} : place du processeur`],[.068,.03,.012,0,0,1,`Fentes ${p.ram}`],[-.05,-.0405,.012,0,0,1,'PCIe : carte graphique'],[-.01,-.0125,.006,0,0,1,'M.2 : SSD'],[.1145,.04,.014,0,0,1,'Prise 24 broches'],[.066,-.07,.012,0,0,1,'Chipset'],[-.124,.09,.01,-1,0,0,'Prises USB, écran, réseau, son']],
