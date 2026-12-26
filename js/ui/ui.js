@@ -26,7 +26,8 @@ export class UI {
   // Le conseil sous l'objectif. Pendant la coche verte, celui de l'étape suivante attend avec elle
   hint(txt, cls='') { this.gh = [txt,cls]; if (this.gt) return; const e = $('now'); if (e.textContent !== txt) { e.textContent = txt; this.tell(); } e.className = cls; show(e, !!txt); document.body.style.setProperty('--gh',`${document.querySelector('.goal').offsetHeight+8}px`); }
   // Téléphone : le conseil se montre quelques secondes, puis laisse la place au jeu ; un doigt sur l'objectif le remontre
-  tell() { const g = document.querySelector('.goal'); g.onclick ??= () => this.tell(); g.classList.add('dit'); clearTimeout(this.tellT); this.tellT = setTimeout(() => g.classList.remove('dit'), 7000); }
+  // Les premières quêtes gardent leur conseil à l'écran ; ensuite il s'efface après 7 s et revient d'un toucher
+  tell() { const g = document.querySelector('.goal'); g.onclick ??= () => this.tell(); g.classList.add('dit'); clearTimeout(this.tellT); if (Object.keys(this.state?.()?.goals||{}).length >= 7) this.tellT = setTimeout(() => g.classList.remove('dit'), 7000); }
   // L'argent compte jusqu'à sa nouvelle valeur : on voit ce qui rentre et ce qui sort. Caché (établi, menu), il change d'un coup
   money(n) {
     if (n === this.mTo) return; const e = $('money'), from = this.mNow, put = v => { this.mNow = v; e.textContent = eur(v); e.classList.toggle('neg',v<0); }; this.mTo = n; cancelAnimationFrame(this.mRaf);
@@ -37,7 +38,8 @@ export class UI {
   stars(n) { const e = $('stars'); if (n === this.sn) return; const up = n > this.sn && !$('hud').hidden; this.sn = n; e.dataset.n = n; e.textContent = '★'.repeat(n)+'☆'.repeat(Math.max(0,MAX-n)); e.setAttribute('aria-label',`${n} étoile${n>1?'s':''} sur ${MAX}`); e.classList.remove('up'); if (up) { void e.offsetWidth; e.classList.add('up'); } }
   // Deuxième choix sur le même objet (touche R), affiché au-dessus du premier
   prompt2(txt, touch) { if (this.pt2 !== txt) { this.pt2 = txt; $('promptText2').textContent = $('actText2').textContent = txt || ''; } show($('prompt2'), !!txt && !touch); show($('act2'), !!txt && touch); }
-  prompt(txt, touch, alt=null) { this.prompt2(alt,touch); const p = $('prompt'); if (this.pt !== txt) { this.pt = txt; $('promptText').textContent = txt || ''; $('actText').textContent = txt || ''; } show(p, !!txt && !touch); show($('act'), !!txt && touch); }
+  // doux : juste pour le plaisir (un PC de rêve, la radio). Au doigt, son bouton reste sombre : le blanc est gardé pour ce qui fait avancer
+  prompt(txt, touch, alt=null, doux=false) { this.prompt2(alt,touch); if (this.dx!==!!doux) $('act').classList.toggle('doux',this.dx = !!doux); const p = $('prompt'); if (this.pt !== txt) { this.pt = txt; $('promptText').textContent = txt || ''; $('actText').textContent = txt || ''; } show(p, !!txt && !touch); show($('act'), !!txt && touch); }
   say(txt, kind='') { const s = $('say'); s.textContent = typo(txt); s.className = `glass s ${kind}`; s.classList.add('on'); $('banner').style.setProperty('--say',s.offsetHeight+'px'); /* le bandeau se range sous un message de 2 à 4 lignes */ clearTimeout(this.st); this.st = setTimeout(() => s.classList.remove('on'), Math.max(kind==='bad' ? 4600 : 4200, txt.length*65)); /* une longue phrase reste le temps d’être lue */ }
   hush() { $('say').classList.remove('on'); clearTimeout(this.st); }
   // Aide de départ : chaque ligne part au premier usage de sa touche. `tips` (state.tips) retient ce qui est appris ; null la retire

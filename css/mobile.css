@@ -12,11 +12,13 @@ html.tactile body{-webkit-touch-callout:none}
 html.tactile #confirm .row button,html.tactile #bPlay{min-height:3.4rem}
 
 /* ---------- Les pouces */
-html.tactile .touch #stick{left:calc(var(--sl) + 1rem);bottom:calc(var(--sb) + .8rem);width:8.6rem;height:8.6rem}
-html.tactile .touch #jump{display:block;position:absolute;right:calc(var(--sr) + .8rem);bottom:calc(var(--sb) + .8rem);width:4.6rem;height:4.6rem;min-height:0;padding:0;border-radius:50%;background:rgba(16,19,27,.5);box-shadow:inset 0 0 0 .12rem rgba(255,255,255,.45)}
+html.tactile .touch #stick{left:calc(var(--sl) + 1rem);bottom:calc(var(--sb) + .8rem);width:7.8rem;height:7.8rem;opacity:.6;transition:opacity .2s,transform .22s var(--in)}html.tactile .touch #stick.on{opacity:1;transition:opacity .1s}html.tactile .touch #knob{transition:transform .16s var(--in)}html.tactile .touch #stick.on #knob{transition:none}
+html.tactile .touch #jump{display:block;position:absolute;right:calc(var(--sr) + .8rem);bottom:calc(var(--sb) + 6rem);width:max(44px,3.4rem);height:max(44px,3.4rem);min-height:0;padding:0;border-radius:50%;background:rgba(16,19,27,.42);box-shadow:inset 0 0 0 .12rem rgba(255,255,255,.45)}
 #jump::before{content:"";position:absolute;left:50%;top:54%;width:1.1rem;height:1.1rem;border:solid #fff;border-width:.2rem 0 0 .2rem;translate:-50% -40%;rotate:45deg}
-html.tactile .touch #act:not([hidden]){right:calc(var(--sr) + 6.2rem);bottom:calc(var(--sb) + .8rem);min-width:7rem;max-width:15rem;min-height:4.6rem;padding:.5rem 1.4rem;font-size:1.12rem;font-weight:640;line-height:1.2;white-space:normal;box-shadow:0 .4rem 1.4rem rgba(4,7,14,.45)}
-html.tactile .touch #act2:not([hidden]){right:calc(var(--sr) + 6.2rem);bottom:calc(var(--sb) + 6rem);min-height:3.2rem;max-width:15rem;padding:.4rem 1.2rem;line-height:1.2;white-space:normal;background:rgba(16,19,27,.86)}
+/* agir : le coin du pouce, le plus facile à toucher ; sauter, qui sert peu, passe au-dessus */
+html.tactile .touch #act:not([hidden]){right:calc(var(--sr) + .8rem);bottom:calc(var(--sb) + .8rem);min-width:7rem;max-width:15rem;min-height:4.6rem;padding:.5rem 1.4rem;font-size:1.12rem;font-weight:640;line-height:1.2;white-space:normal;text-wrap:balance;box-shadow:0 .4rem 1.4rem rgba(4,7,14,.45)}
+html.tactile .touch #act.doux:not([hidden]){background:rgba(16,19,27,.72);color:#fff;box-shadow:inset 0 0 0 .1rem rgba(255,255,255,.4)}
+html.tactile .touch #act2:not([hidden]){right:calc(var(--sr) + 5rem);bottom:calc(var(--sb) + 6rem);min-height:3.2rem;max-width:15rem;padding:.4rem 1.2rem;line-height:1.2;white-space:normal;background:rgba(16,19,27,.86)}
 html.tactile :is(.talking,.benching) :is(#stick,#jump,#act,#act2){display:none!important}
 html.tactile body:has(#placeBar:not([hidden])) :is(#jump,#act,#act2){display:none!important}
 
@@ -148,3 +150,22 @@ html.tactile #inspect aside{top:auto;left:.5rem;width:auto;height:52%}
 @media(max-width:720px){html.tactile #picker .optRow.buy .stock{padding-right:6.6rem;white-space:nowrap}}
 /* Android modeste : verre sans flou, un peu plus opaque pour rester lisible */
 html.modeste{--blur:none;--glass:linear-gradient(168deg,rgba(50,58,76,.86),rgba(22,26,36,.9) 46%,rgba(17,20,29,.93))}
+
+/* ---------- Le repère de la quête : assez gros pour être vu du premier coup, il bat doucement */
+html.tactile #way::before{width:1.35rem;height:1.35rem;margin:-.675rem;border-width:.18rem;animation:bat 1.5s ease-in-out infinite}@keyframes bat{50%{scale:1.22}}html.tactile #wayD{top:1.15rem;font-size:1rem;padding:.15rem .7rem}
+@media(prefers-reduced-motion:reduce){html.tactile #way::before{animation:none}}
+
+/* ---------- Accueil : Jouer et tes parties, le magasin derrière. Les réglages derrière leur bouton */
+html.tactile #mSet{display:block;min-height:max(44px,2.9rem);padding-inline:.6rem;font-size:.95rem;margin-top:.55rem}
+@media(orientation:landscape){
+html.tactile #menu:not(.reg) .panel>:is(.set,#mView,.credits){display:none}html.tactile #menu .panel>#mSet,html.tactile #menu.reg .panel>#mView{grid-area:4/2}
+html.tactile #menu:not(.reg) .panel:has(>#slots[hidden]){width:min(25rem,100%);padding:1.4rem 1.4rem 1.1rem}html.tactile #menu .panel:has(>#slots[hidden])>#mSet{grid-column:3/5}html.tactile #menu:not(.reg) .panel:has(>#slots[hidden]) h1{font-size:3rem}
+html.tactile #menu.reg .panel>:is(.lead,#bPlay,#bKept,#mSkin,#slots,#saveInfo,#bInstall){display:none}html.tactile #menu.reg .panel{width:min(40rem,100%)}
+html.tactile #menu.reg .panel>.set{grid-row:3;margin-top:.6rem}html.tactile #menu.reg .panel:has(>#slots)>#mView{grid-area:4/1/5/3!important}html.tactile #menu.reg .panel:has(>#slots)>#mSet{grid-area:4/3/5/5!important}}
+
+/* ---------- Ordinateur : l'équipe tient entière, « Embaucher » se voit sans défiler */
+@media(orientation:landscape) and (max-height:520px){
+html.tactile #desk .dList .item.mate{display:grid;grid-template-columns:4.2rem minmax(0,1fr);text-align:left;align-items:center;gap:.35rem .8rem;padding:.8rem}html.tactile #desk .mate .art.who{width:4.2rem;align-self:start}
+html.tactile #desk .mate .iTx{align-items:flex-start}html.tactile #desk .mate h3{font-size:1.05rem}html.tactile #desk .mate .duties{flex-direction:column;gap:.1rem;margin:.25rem 0}html.tactile #desk .mate .duties li{padding:0;background:none;font-size:.86rem}
+html.tactile #desk .mate .iAct{justify-content:stretch;width:100%}html.tactile #desk .mate .iAct>button{flex:1;padding-inline:.4rem;font-size:.95rem;white-space:nowrap}
+html.tactile #desk .dIntro h2{font-size:1.25rem}}
