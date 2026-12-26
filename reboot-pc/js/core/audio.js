@@ -10,7 +10,7 @@ export function hold(on) { if (!!on !== held) { held = !!on; duck(); } }
 globalThis.document?.addEventListener('visibilitychange', duck);
 // Le navigateur peut avoir bloqué ou suspendu le son (reprise sans clic, veille) : le premier geste le relance
 const wake = () => { if (ac && !idle && ac.state !== 'running' && !ac.startRendering) ac.resume?.()?.catch?.(() => {}); };
-for (const e of ['pointerdown','keydown']) globalThis.addEventListener?.(e, wake, true);
+for (const e of ['pointerdown','pointerup','touchend','click','keydown']) globalThis.addEventListener?.(e, wake, true); // iPhone : poser le doigt ne suffit pas, c’est quand il se relève que le son a le droit de reprendre
 
 // ---------- Où sont les choses dans le garage, et d'où on les écoute
 export const SPOT = { radio:{ x:.74, z:-3.24 }, door:{ x:-.6, z:3.5 }, fuse:{ x:4.4, z:1.95 }, till:{ x:2.2, z:1.78 } };
