@@ -184,7 +184,7 @@ export class Bench {
   spread(cam) {
     const S = this.spots; if (!S.length || !this.v) return;
     for (const s of S) if (!s.base && !s.raw) { s.raw = s.pos; s.at = new THREE.Vector3(); s.pos = () => this.v.localToWorld(PLUGPOS.copy(s.at)); } cam.updateMatrixWorld(); this.v.updateMatrixWorld(true);
-    const w = innerWidth/2, h = innerHeight/2, D = 3.4*rem(), P = S.map(s => { const p = (s.base ? this.v.localToWorld(s.base.clone()) : s.raw().clone()).project(cam); return { x:p.x*w, y:p.y*h, z:p.z }; });
+    const w = innerWidth/2, h = innerHeight/2, D = (this.g.input.touch ? 4.2 : 3.4)*rem() /* au doigt, les zones à toucher font 4 rem */, P = S.map(s => { const p = (s.base ? this.v.localToWorld(s.base.clone()) : s.raw().clone()).project(cam); return { x:p.x*w, y:p.y*h, z:p.z }; });
     // Jamais sous la fiche « Ton PC », la barre du bas ni hors de l'écran : un rond caché ne se clique pas
     const side = $('pcinfo').getBoundingClientRect(), dock = $('tray').parentElement.getBoundingClientRect(), m = 1.5*rem(), keep = p => { let X = p.x+w, Y = h-p.y; X = Math.max(m,Math.min(2*w-m,X)); if (dock.height) Y = Math.min(dock.top-m,Y); Y = Math.max(3*m,Y); if (side.width && Y < side.bottom+m) X = Math.max(side.right+m,X); const tb = $('bTools')?.getBoundingClientRect(); if (tb?.width && X > tb.left-m && Y > tb.top-m && Y < tb.bottom+m) X = tb.left-m; p.x = X-w; p.y = h-Y; };
     P.forEach(keep);
@@ -359,7 +359,7 @@ export class Bench {
     if (this.lap) return this.lapTest();
     const b = this.b, v = this.v, m = this.g.monitor, d = R.diagnose(b), n = id => b.parts[id] && fullName(b.parts[id].id); this.busy = true; this.refresh(); this.g.state.stats.tests++;
     const { pause, run } = this.skippable();
-    this.ui.hush(); const tips = this.g.state.tips; if (!tips.skiptest) { tips.skiptest = 1; this.ui.say('Un clic passe l’animation.','tip'); }
+    this.ui.hush(); const tips = this.g.state.tips; if (!tips.skiptest) { tips.skiptest = 1; this.ui.say(this.g.input.touch ? 'Touche l’écran pour passer l’animation.' : 'Un clic passe l’animation.','tip'); }
     await this.close(); await this.push(); wait(320).then(() => this.phase==='test' && !this.wrapping && this.leave());
     const stop = () => { v.run(false); loop('fan',false); loop('load',false); this.screen(); sfx.off(); };
     if (d.stage === 'dead') { await pause(1300); return this.fail(d); }
