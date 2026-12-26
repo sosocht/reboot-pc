@@ -93,14 +93,18 @@ body.benching:not(.testing) #say{top:auto;bottom:9.2rem}
 #bench .spot{position:absolute;left:0;top:0;width:0;height:0;min-height:0;padding:0;border-radius:0;background:none;box-shadow:none;overflow:visible;touch-action:none;outline:0;scale:none}
 #bench .spot:hover:not(:disabled){background:none}
 .spot::before{content:"";position:absolute;left:-1.6rem;top:-1.6rem;width:3.2rem;height:3.2rem;border-radius:50%}
-.ring{position:absolute;left:-1.3rem;top:-1.3rem;width:2.6rem;height:2.6rem;border-radius:50%;box-shadow:inset 0 0 0 .14rem #fff,0 0 0 .1rem rgba(8,11,18,.45),inset 0 0 0 .26rem rgba(8,11,18,.35);background:radial-gradient(circle,#fff 0 .22rem,rgba(8,11,18,.45) .28rem .36rem,transparent .4rem);transition:scale var(--quick)}
+.ring{z-index:1;/* le rond qu'on voit gagne sur le halo invisible du voisin */position:absolute;left:-1.3rem;top:-1.3rem;width:2.6rem;height:2.6rem;border-radius:50%;box-shadow:inset 0 0 0 .14rem #fff,0 0 0 .1rem rgba(8,11,18,.45),inset 0 0 0 .26rem rgba(8,11,18,.35);background:radial-gradient(circle,#fff 0 .22rem,rgba(8,11,18,.45) .28rem .36rem,transparent .4rem);transition:scale var(--quick)}
 .spot:hover .ring,.spot:focus-visible .ring{scale:1.12;box-shadow:inset 0 0 0 .18rem var(--act),0 0 0 .1rem rgba(8,11,18,.45)}
+.spot:active .ring{scale:.9;box-shadow:inset 0 0 0 .22rem var(--act),0 0 0 .1rem rgba(8,11,18,.45)}
 .ring::after{content:"";position:absolute;inset:-.32rem;border-radius:50%;background:conic-gradient(var(--act) calc(var(--k,0)*360deg),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - .3rem),#000 calc(100% - .28rem));mask:radial-gradient(farthest-side,transparent calc(100% - .3rem),#000 calc(100% - .28rem))}
 .spot.first:not(:hover) .ring{animation:spot 1.8s ease-in-out infinite}@keyframes spot{50%{scale:1.1}}
 .lab{position:absolute;left:1.8rem;top:calc(var(--d,0px) - 1.05rem);display:flex;align-items:center;gap:.5rem;height:2.1rem;padding:0 .8rem;border-radius:var(--pill);background:rgba(16,19,27,.88);box-shadow:var(--edge),var(--drop2);color:var(--ink);font-size:.95rem;font-weight:580;white-space:nowrap;cursor:pointer;overflow:hidden}
 .spot.hold .lab::after{content:"maintenir";margin-right:-.35rem;padding:.18rem .5rem;border-radius:var(--pill);background:var(--well2);color:var(--ink2);font-size:.84rem;font-weight:520}
 .spot.hold .lab::before{content:"";position:absolute;left:0;bottom:0;height:.2rem;width:100%;background:var(--act);transform-origin:left;scale:var(--k,0) 1}
 .spot.l .lab{left:auto;right:1.8rem}
+/* un trait relie chaque étiquette à son rond : empilées, on ne savait plus laquelle allait où (à peine visible quand elle est à côté) */
+.spot::after{content:"";position:absolute;left:0;top:-1px;width:hypot(1.8rem,var(--d,0px));height:2px;transform-origin:0 50%;rotate:atan2(var(--d,0px),1.8rem);pointer-events:none;background:linear-gradient(90deg,transparent 1.3rem,rgba(255,255,255,.8) 1.3rem)}
+.spot.l::after{rotate:calc(180deg - atan2(var(--d,0px),1.8rem))}
 .spot.minus .lab{color:var(--bad)}
 .spot:hover .lab,.spot:focus-visible .lab{background:rgba(34,41,58,.96)}
 .spot:focus-visible .lab{outline:.17rem solid var(--act);outline-offset:.1rem}

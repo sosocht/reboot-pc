@@ -182,7 +182,7 @@ b.in{color:var(--ok)}b.out{color:var(--ink)}
 .cmpVal em,.kpi em{font-style:normal;font-size:.84rem;font-weight:600;padding:.05rem .45rem;border-radius:var(--pill)}
 .cmpVal em.up{color:var(--ok);background:var(--ok-soft)}.cmpVal em.down{color:var(--warn);background:var(--warn-soft)}
 /* les boutons restent sous la main quand la boîte défile (petit écran) */
-.cmpBuy{display:flex;justify-content:center;position:sticky;bottom:-1.3rem;margin-bottom:-1.3rem;padding:.7rem 0 1.3rem;background:#1b202c}
+.cmpBuy{display:flex;justify-content:center;align-self:stretch;position:sticky;bottom:-1.3rem;margin-bottom:-1.3rem;padding:.7rem 0 1.3rem;background:#1b202c}
 
 /* ---------- Commandes : visage, quatre étapes */
 .face{flex:none;display:grid;place-items:center;width:2.4rem;height:2.4rem;border-radius:50%;background:var(--act-soft);color:#d8e8ff;font-style:normal;font-weight:640}

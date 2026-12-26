@@ -54,8 +54,8 @@ html.tactile :is(#talk,#result) .row button{min-height:3.1rem}
 /* petit téléphone : le texte de base fait 14,5 px, les croix et « Estimation » passaient sous 44 px */
 html.tactile button.x{width:max(44px,2.75rem);min-height:max(44px,2.75rem)}html.tactile #talk .marks button{min-height:max(44px,2.75rem)}
 html.tactile #result #resHint{min-height:var(--tap)}
-/* le bilan rétréci (écran bas) gardait des boutons de 37 px : au doigt il défile plutôt */
-html.tactile #talk.day{zoom:1;max-height:calc(100% - var(--st) - var(--sb) - .8rem)}
+/* le bilan est rétréci sur écran bas (dialogs.css) : ses boutons tombaient à 37 px, on les compte avant le rétrécissement */
+@media(max-height:700px){html.tactile #talk.day :is(.row button,button.x){min-height:calc(44px/.84)}html.tactile #talk.day button.x{width:calc(44px/.84)}}
 html.tactile .setPrice{margin-top:.5rem}html.tactile .amount{font-size:2.6rem}html.tactile .amount input#priceIn{min-height:3.4rem}
 
 /* ---------- Choix d'une pièce : plein écran, « Monter » jamais caché */
