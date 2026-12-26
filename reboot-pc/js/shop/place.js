@@ -1,5 +1,6 @@
 // Pose des meubles : un fantôme suit le regard, vert si ça passe, rouge avec la raison sinon.
 // r = nombre de quarts de tour, la face avant regarde (sin(r·π/2), cos(r·π/2)).
+import { mille } from '../data/money.js';
 import { scrap } from '../core/assets.js';
 import * as THREE from 'three';
 import { decorModel, fillSlots, powerDecor } from '../world/decor3d.js';
@@ -9,7 +10,7 @@ import { sfx } from '../core/audio.js';
 import * as O from './orders.js';
 import { WALL } from '../world/dreamwall.js';
 
-const Q = Math.PI/2, snap = v => Math.round(v*10)/10, mod = r => ((r%4)+4)%4, clamp = (v,a,b) => Math.max(a,Math.min(b,v)), eur = n => `${Math.round(n).toLocaleString('fr-FR')} €`;
+const Q = Math.PI/2, snap = v => Math.round(v*10)/10, mod = r => ((r%4)+4)%4, clamp = (v,a,b) => Math.max(a,Math.min(b,v)), eur = n => `${mille(n)} €`;
 const TALL = { stand_goods:1.68, stand_wall:2.1, table_pc:.81, setup_game:1.3, plant:1.05, cactus:.6, sofa:.9, lamp:1.75, arcade:1.9, rug:.02, poster_gpu:.84, poster_race:.84, neon_sign:.54 };
 const ENTRY = [-.6,2.9], R_PASS = 'Bloque le passage', R_BUSY = 'Il y a déjà quelque chose';
 // Places à laisser libres : [x0,z0,x1,z1, raison, condition, à partir de quelle hauteur]

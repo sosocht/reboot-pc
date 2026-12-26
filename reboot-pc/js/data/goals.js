@@ -1,5 +1,6 @@
 // Objectifs : une seule étape à la fois, dans l'ordre. Logique pure (testée dans tests/goals.test.mjs).
 // done reste vrai une fois l'étape passée (s.goals[id]). at montre où aller, sub donne l'avancement.
+import { mille } from './money.js';
 import { level, questFits, questShort } from '../shop/orders.js';
 import { QUESTS } from './people.js';
 import { cost } from '../assembly/rules.js';
@@ -11,14 +12,14 @@ const V = (g,x,y,z) => new g.player.pos.constructor(x,y,z);
 const PC = g => V(g,.22,1.25,-3.16), BENCH = g => V(g,-1.05,1,-2.98), SHELF = g => V(g,4.12,1.15,-1.24), COUNTER = g => V(g,2.2,1.15,1.3), DOOR = g => V(g,-.6,1.2,3.5);
 const made = s => (s.stats.built||0) > 0 || !!s.goals.shelf;
 const stand = s => s.deco.find(d => DECOR[d.id]?.slots);
-const shown = s => (s.win||[]).filter(Boolean).length + s.deco.filter(d => d.pc).length, JEWEL = 3000; // un PC de luxe : ses pièces coûtent au moins 3 000 €
+const shown = s => (s.win||[]).filter(Boolean).length + s.deco.filter(d => d.pc).length, JEWEL = 3000; // un PC de luxe : ses pièces coûtent au moins 3,000 €
 const exposed = s => (s.win||[]).some(Boolean) || s.deco.some(d => d.pc);
 
 // À qui sont les PC finis, et reste-t-il une place où en montrer un ?
 const mine = s => s.shelf.some(b => b?.tested && !b.order), room = s => (s.use.front ? (s.win||[]).filter(b => !b).length : 0) + s.deco.filter(d => DECOR[d.id]?.pc && !d.pc).length;
 // Travaux : ce qui manque d'abord (étoiles, puis argent), sinon le conseil. ids : la moins chère suffit
 const low = ids => ids.map(id => UPGRADES[id]).reduce((a,b) => b.price < a.price ? b : a), lack = (s, ids) => { const U = low(ids); return level(s) < U.lvl ? 'stars' : s.money < U.price ? 'money' : null; };
-const work = (ids, text) => s => { const k = s && lack(s,ids), U = low(ids); return k==='stars' ? `Il te faut ${U.lvl} étoiles : des clients contents t’en donnent.` : k==='money' ? `Il te manque ${(U.price-s.money).toLocaleString('fr-FR')} € : vends et répare des PC.` : text; };
+const work = (ids, text) => s => { const k = s && lack(s,ids), U = low(ids); return k==='stars' ? `Il te faut ${U.lvl} étoiles : des clients contents t’en donnent.` : k==='money' ? `Il te manque ${mille(U.price-s.money)} € : vends et répare des PC.` : text; };
 const workAt = ids => g => lack(g.state,ids) ? null : PC(g);
 const PAINT = Object.keys(UPGRADES).filter(id => /^(wall|floor)_/.test(id));
 
@@ -30,7 +31,7 @@ const NEXT = { motherboard:'La carte mère d’abord : presque tout se branche d
 
 // Quêtes d'après 5 étoiles : le conseil dit si le client est déjà passé, s'il arrive, ou s'il manque de l'argent
 const hardGoal = (id, text, tip) => { const n = QUESTS.find(q => q.id===id).n, mine = s => s.orders.find(o => questFits(s,id,o));
-  return goal(id, text, s => { if (!s) return tip; const o = mine(s), miss = questShort(s,id); return o ? o.state==='ready' ? `Son ${id.startsWith('lap') ? 'portable' : 'PC'} est prêt : ${o.name} va repasser le chercher.` : tip : miss && !s.today?.list?.some(v => v.fault===id) ? `Il te manque ${miss.toLocaleString('fr-FR')} € pour ses pièces : vends un PC.` : s.today?.list?.some(v => v.fault===id) ? `Un client l’apporte aujourd’hui. ${tip}` : `Un client l’apportera demain. ${tip}`; },
+  return goal(id, text, s => { if (!s) return tip; const o = mine(s), miss = questShort(s,id); return o ? o.state==='ready' ? `Son ${id.startsWith('lap') ? 'portable' : 'PC'} est prêt : ${o.name} va repasser le chercher.` : tip : miss && !s.today?.list?.some(v => v.fault===id) ? `Il te manque ${mille(miss)} € pour ses pièces : vends un PC.` : s.today?.list?.some(v => v.fault===id) ? `Un client l’apporte aujourd’hui. ${tip}` : `Un client l’apportera demain. ${tip}`; },
     s => (s.stats[id]||0) >= n, g => { const s = g.state, o = mine(s); return !o || o.state==='ready' ? null : [s.build,s.held].some(b => b?.order===o.id) ? BENCH(g) : s.shelf.some(b => b?.order===o.id) ? SHELF(g) : s.counter?.order===o.id ? COUNTER(g) : null; }, n>1 ? s => ({ done:Math.min(n,s.stats[id]||0), total:n }) : undefined); };
 
 // Réussis en avance, ils restent acquis : un PC exposé puis vendu, un PC de luxe sorti des 5 dernières ventes, 3 étoiles perdues depuis
@@ -76,7 +77,7 @@ export const GOALS = [
     s => s.up.showroom, workAt(['showroom'])),
   goal('salle', 'Expose 4 PC en même temps', s => !s || !room(s) ? 'Il te faut une table d’exposition de plus : regarde dans Meubles.' : mine(s) ? 'Il reste une place libre : expose un PC de l’étagère.' : 'Il reste une place libre : monte un PC de plus.',
     s => shown(s) >= 4, g => !room(g.state) ? PC(g) : mine(g.state) ? SHELF(g) : BENCH(g), s => ({ done:Math.min(4,shown(s)), total:4 })),
-  goal('bijou', 'Vends un PC de luxe', 'Au moins 3 000 € de pièces : sur commande, ou exposé dans ta salle.',
+  goal('bijou', 'Vends un PC de luxe', 'Au moins 3,000 € de pièces : sur commande, ou exposé dans ta salle.',
     s => s.sold.some(x => cost(x.build) >= JEWEL), () => null),
   goal('luxe', 'Offre-toi la devanture de luxe', work(['luxe'],'Tu peux te l’offrir : elle est dans Travaux, sur l’ordinateur.'),
     s => s.up.luxe, workAt(['luxe'])),

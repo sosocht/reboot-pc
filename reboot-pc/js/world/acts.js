@@ -1,4 +1,5 @@
 // Ce que le joueur peut faire dans le magasin : gestes du corps + actions proposées près des objets.
+import { mille } from '../data/money.js';
 import { scrap } from '../core/assets.js';
 import { de, petit } from '../data/people.js';
 import * as THREE from 'three';
@@ -124,7 +125,7 @@ export const Acts = {
   },
   async useFuse(on=true) { let up; await this.gesture(async (p, A) => { p.gaze = this.garage.fusePos; await p.goTo(on ? 3.74 : 3.8,1.74,Math.PI/2); p.bend(0,on ? .1 : .13,400); const f = V(1,.1,-.15), pl = V(0,-1,0); A.spare = 'R'; /* un PC dans les bras : la main gauche le garde */ p.hands(() => A.grab('R','fuse',this.garage.leverTip(),f,pl,.85)); await wait(150); await p.arrive(); await wait(80); const s = this.state; up = on ? this.garage.powerUp() : this.garage.powerDown(); if (on) { s.power = true; this.saveNow(); } else up.then(() => { if (s===this.state) s.power = false; }); /* noté dès que le levier bascule : rechargé pendant que les néons clignotaient, le magasin revenait dans le noir */ await wait(on ? 700 : 520); A.spare = null; p.hands(null); p.gaze = null; await Promise.all([p.bend(0,0,350), p.goTo(3.4,1.74,Math.PI/2,{ keep:true, max:.7 })]); /* un pas en arrière : on voit les néons s'allumer, pas le coffret sous le nez */ }); this.goals(); await up; /* les néons clignotent encore : on peut déjà marcher */ },
   // ---------- Post-it : prix choisi par le joueur, ou prénom du client
-  tagFor(b) { const o = this.order(b), n = x => `${x.toLocaleString('fr-FR')} €`; return o ? postit(o.name, o.kind==='build' ? n(o.price) : '', true) : O.onSale(b) ? postit(n(O.priceOf(b))) : null; },
+  tagFor(b) { const o = this.order(b), n = x => `${mille(x)} €`; return o ? postit(o.name, o.kind==='build' ? n(o.price) : '', true) : O.onSale(b) ? postit(n(O.priceOf(b))) : null; },
   showTag(v, b) { const t = this.tagFor(b); if (t) stick(v,t); else unstick(v); return v; },
   // PC à vendre : étagère, vitrine et tables. from : où se tenir pour le prendre, look : pour lire le prix
   onSale() { const s = this.state, S = this.garage.shelfSpots; return [...s.shelf.map((b,i) => O.onSale(b) && { key:'s'+i, get:() => s.shelf[i], set:x => s.shelf[i] = x, pos:S[i].clone(), from:[3.42,S[i].z,Math.PI/2], look:[3.12,S[i].z,Math.PI/2] }).filter(Boolean), ...this.expos().filter(e => O.onSale(e.get()) && e.key!=='d'+this.placer.cur?.old?.uid /* table en déplacement : personne n’y va */).map(e => ({ ...e, look:e.from }))]; },
@@ -265,7 +266,7 @@ export const Acts = {
   // Les PC de rêve accrochés au mur : juste pour le plaisir des yeux
   lookDream(i) { this.panel(); this.dream.show(i, () => this.closePanel()); },
   actions() {
-    const s = this.state, g = this.garage, L = [], pc = s.held, free = !pc, add = (pos,label,run,r=1.9,low=0,alt=null) => L.push({ pos,label,run,r,low,alt }), empty = b => !R.isLap(b) && !R.PARTS.some(p => b.parts[p]), price = (key,b) => { const e = O.onSale(b) && this.onSale().find(e => e.key===key); return e ? { label:`Changer le prix, ${O.priceOf(b).toLocaleString('fr-FR')} €`, run:() => this.pricing(e) } : null; }, bad = t => { sfx.no(); this.ui.say(t,'bad'); }, dark = () => bad('Il fait trop sombre pour travailler. Remets le courant.');
+    const s = this.state, g = this.garage, L = [], pc = s.held, free = !pc, add = (pos,label,run,r=1.9,low=0,alt=null) => L.push({ pos,label,run,r,low,alt }), empty = b => !R.isLap(b) && !R.PARTS.some(p => b.parts[p]), price = (key,b) => { const e = O.onSale(b) && this.onSale().find(e => e.key===key); return e ? { label:`Changer le prix, ${mille(O.priceOf(b))} €`, run:() => this.pricing(e) } : null; }, bad = t => { sfx.no(); this.ui.say(t,'bad'); }, dark = () => bad('Il fait trop sombre pour travailler. Remets le courant.');
     if (!this.fusing) add(g.fusePos, s.power ? 'Couper le courant' : 'Remettre le courant', async () => { if (this.lock || this.fusing) return; this.fusing = true; try { const on = !s.power; await this.useFuse(on); if (s!==this.state) return; s.power = on; g.setPower(on); this.idleScreen(); this.tune(); this.goals(); this.saveNow(); } finally { this.fusing = false; } }, s.power ? 1.5 : 1.9);
     if (free && !(s.door && !s.goals.fix)) add(this.dp ??= V(-.6,1.15,3.5), s.door ? 'Fermer le magasin' : g.front==='A' ? 'Ouvrir le rideau' : 'Ouvrir le magasin', () => this.shop.door(), 1.9);
     if (s.power) for (const f of this.wall.spots) add(f.pos,`Voir « ${f.name} » en 3D`, () => this.lookDream(f.i), 2.5);

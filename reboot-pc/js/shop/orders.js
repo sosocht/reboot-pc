@@ -1,4 +1,5 @@
 // Commandes, réparations, prix, réputation, journées. Aucune 3D : testé dans tests/shop.test.mjs
+import { mille } from '../data/money.js';
 import { CATALOG } from '../data/catalog.js';
 import { TEMPLATES, NEED_TEXT, FAULTS, LAPFAULTS, LAPHARD, PCHARD, QUESTS, NAMES, castOf, isWoman } from '../data/people.js';
 import { GOODS } from '../data/goods.js';
@@ -27,7 +28,7 @@ export const onSale = b => !!b && !!b.tested && !b.order;
 export const purse = (s, r=Math.random) => 1.05 + r()*.22 + .0125*(level(s)-1);
 export const tooDear = (b, k) => priceOf(b) > sellPrice(b)*k;
 let cher = null; // dernière plainte dite : la suivante est différente
-export const dearSay = (b, r=Math.random) => { const n = `${priceOf(b).toLocaleString('fr-FR')} €`; const L = [n => `${n} ? C’est beaucoup trop cher !`,n => `${n} ? Tu rêves !`,n => `${n} ? C’est trop cher pour moi.`,n => `${n}, c’est trop cher.`,n => `${n}… C’est au-dessus de mon budget.`], F = (priceOf(b) > sellPrice(b)*1.6 ? [0,1] : [2,3,4]).filter(i => i!==cher); return L[cher = pick(F,r)](n); };
+export const dearSay = (b, r=Math.random) => { const n = `${mille(priceOf(b))} €`; const L = [n => `${n} ? C’est beaucoup trop cher !`,n => `${n} ? Tu rêves !`,n => `${n} ? C’est trop cher pour moi.`,n => `${n}, c’est trop cher.`,n => `${n}… C’est au-dessus de mon budget.`], F = (priceOf(b) > sellPrice(b)*1.6 ? [0,1] : [2,3,4]).filter(i => i!==cher); return L[cher = pick(F,r)](n); };
 
 export function makeBuild(ref) { const b = R.newBuild(ref[0]); b.panel = false; for (const id of ref.slice(1)) { const s = CATALOG[id].slot; if (s==='cooler') R.applyPaste(b); const r = R.install(b,id); if (!r.ok) throw new Error(`${id} : ${r.reason}`); b.parts[s].secured = true; } for (const c of R.availableCables(b)) R.plug(b,c); return b; }
 // Pas deux fois la même histoire de suite, même quand la première est déjà livrée (s.recent : dernières commandes et pannes)
@@ -131,7 +132,7 @@ function hardLaptop(s, r, F, b) {
   asking(F,b); if (F.keep) b.keep = F.keep;
 }
 const asking = (F, b) => { if (F.want) { b.want = { ...F.want }; b.budget = Math.ceil(F.ids.reduce((n,id) => n+CATALOG[id].sell,0)*1.08/10)*10; } };
-const pocket = b => b.budget ? ` J’ai ${b.budget.toLocaleString('fr-FR')} € pour les pièces.` : '';
+const pocket = b => b.budget ? ` J’ai ${mille(b.budget)} € pour les pièces.` : '';
 // PC fixe des deux dernières quêtes
 function hardPC(s, r, F) {
   const b = makeBuild(F.ref), p = b.parts, lv = level(s), face = newLook(s,r); b.panel = true; b.dust = .3+r()*.25; for (const k in p) p[k].own = true; for (const k in F.swap||{}) p[k].id = F.swap[k];
@@ -173,7 +174,7 @@ export function newUpgrade(s, r=Math.random) {
   const L = s.sold.map(x => ({ x, E:evolutions(x.build).filter(e => toBuy(s,e.ids) <= s.money) })).filter(q => q.E.length && R.diagnose({ ...clean(q.x.build), panel:false }).ok); if (!L.length) return null;
   const { x, E } = pick(L,r), e = pick(E,r), [k,v] = Object.entries(e.want)[0], b = clean(x.build), lv = level(s); s.sold.splice(s.sold.indexOf(x),1); // il a son PC avec lui
   b.panel = true; b.tested = false; for (const q in b.parts) b.parts[q].own = true; b.dust = .3+r()*.25; b.want = e.want; b.budget = Math.ceil(e.ids.reduce((n,id) => n+CATALOG[id].sell,0)*1.08/10)*10;
-  return { id:s.nid++, kind:'repair', fault:'upgrade', name:x.name, look:x.look, price:round(60*(1+.12*(lv-1))), urgent:false, say:`C’est toi qui l’as monté, et il marche très bien. ${WISH[k](v,R.speed(b))} J’ai ${b.budget.toLocaleString('fr-FR')} € pour les pièces.`, state:'new', day:s.day, build:b };
+  return { id:s.nid++, kind:'repair', fault:'upgrade', name:x.name, look:x.look, price:round(60*(1+.12*(lv-1))), urgent:false, say:`C’est toi qui l’as monté, et il marche très bien. ${WISH[k](v,R.speed(b))} J’ai ${mille(b.budget)} € pour les pièces.`, state:'new', day:s.day, build:b };
 }
 // Les pièces qui répondent à sa demande (pour le technicien) : [] si le PC a trop changé
 export const wanted = b => { const k = JSON.stringify(b.want||0); return evolutions(b).find(e => JSON.stringify(e.want)===k)?.ids || []; };
@@ -191,7 +192,7 @@ export function earn(s, n, label, kind='in') { s.money = Math.round(s.money+n); 
 const mark = (s, id) => { s.bought[id] = 1+Math.max(0,...Object.values(s.bought)); };
 // Découvert : les pièces et les accessoires s'achètent même sans argent, sans jamais toucher FLOOR. Seuls le loyer et les salaires du soir peuvent l'atteindre : faillite (s.broke = le jour)
 export const FLOOR = -1000, room = s => s.money-FLOOR-1, tonight = s => s.money-dueTonight(s), risk = (s, spend=0) => tonight(s)-spend <= FLOOR; // risk : ce soir, loyer et salaires payés, c'est la faillite
-export function buyPart(s, id, n=1) { const p = CATALOG[id] || GOODS[id], t = p.buy*n; if (room(s) < t) return { ok:false, reason:`Il te manque ${t-room(s)} €.` }; pay(s, t, `${p.brand} ${p.name}`, 'parts'); s.box.push(...Array(n).fill(id)); mark(s,id); return { ok:true }; }
+export function buyPart(s, id, n=1) { const p = CATALOG[id] || GOODS[id], t = p.buy*n; if (room(s) < t) return { ok:false, reason:`Il te manque ${mille(t-room(s))} €.` }; pay(s, t, `${p.brand} ${p.name}`, 'parts'); s.box.push(...Array(n).fill(id)); mark(s,id); return { ok:true }; }
 // Panier : on choisit d'abord, on paie tout d'un coup
 const buyOf = id => (CATALOG[id] || GOODS[id]).buy;
 export function addCart(s, id, n=1) { const q = Math.min(20,(s.cart[id]||0)+n); if (q>0) s.cart[id] = q; else delete s.cart[id]; }
@@ -199,7 +200,7 @@ export function addCart(s, id, n=1) { const q = Math.min(20,(s.cart[id]||0)+n); 
 const tidy = s => { for (const id in s.cart) if (!(CATALOG[id] || GOODS[id])) delete s.cart[id]; return s.cart; };
 export const cartCount = s => Object.values(tidy(s)).reduce((n,q) => n+q,0);
 export const cartTotal = s => Object.entries(tidy(s)).reduce((n,[id,q]) => n+buyOf(id)*q,0);
-export function buyCart(s) { const n = cartCount(s), t = cartTotal(s); if (!n) return { ok:false, reason:'Ton panier est vide.' }; if (room(s) < t) return { ok:false, reason:`Il te manque ${t-room(s)} €.` }; pay(s, t, `Commande de ${n} article${n>1?'s':''}`, 'parts'); for (const [id,q] of Object.entries(s.cart)) { s.box.push(...Array(q).fill(id)); mark(s,id); } s.cart = {}; return { ok:true, n, total:t }; }
+export function buyCart(s) { const n = cartCount(s), t = cartTotal(s); if (!n) return { ok:false, reason:'Ton panier est vide.' }; if (room(s) < t) return { ok:false, reason:`Il te manque ${mille(t-room(s))} €.` }; pay(s, t, `Commande de ${n} article${n>1?'s':''}`, 'parts'); for (const [id,q] of Object.entries(s.cart)) { s.box.push(...Array(q).fill(id)); mark(s,id); } s.cart = {}; return { ok:true, n, total:t }; }
 // Remplir un présentoir : à chaque place, l'article de la réserve qu'il montre le moins (sinon le même revient sans fin)
 export function restock(s, d, slots) {
   d.items ??= Array(slots).fill(null); let n = 0; const on = id => d.items.filter(x => x===id).length;
