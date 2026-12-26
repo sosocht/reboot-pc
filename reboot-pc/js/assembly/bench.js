@@ -65,7 +65,7 @@ const EYES = .96, soft = (x,a,b) => { const k = Math.max(0,Math.min(1,(x-a)/(b-a
 export class Bench {
   constructor(g) { this.g = g; this.arms = new Arms(this); this.binPos = BIN; this.active = false; this.phase = 'build'; this.busy = false; this.hand = null; this.spots = []; this.cam = { th:.12, el:1.08, r:1.0, tx:BENCH.pc.x, ty:LIE, tz:BENCH.pc.z }; this.goalCam = { ...this.cam }; this.blend = 0; this.sideK = 0;
     this.ghostMat = new THREE.MeshBasicMaterial({ color:'#4f7bff', transparent:true, opacity:.4, depthWrite:false }); this.driver = Mo.screwdriver(); this.tube = Mo.syringe();
-    this.can = Mo.airCan(); const bin = Mo.partsBin(); bin.position.copy(BIN); g.scene.add(this.driver, this.tube, this.can, bin); this.away(); this.key3 = Mo.usbKey(); this.puff = puffs(g.scene); this.peek = 0; this.tools(); addEventListener('pointerdown',() => this.mouse = true); for (const e of ['pointerup','pointercancel','blur']) addEventListener(e,() => this.mouse = false); }
+    this.can = Mo.airCan(); const bin = Mo.partsBin(); bin.position.copy(BIN); g.scene.add(this.driver, this.tube, this.can, bin); this.away(); this.key3 = Mo.usbKey(); this.puff = puffs(g.scene); this.peek = 0; this.tools(); this.siteWire(); addEventListener('pointerdown',() => this.mouse = true); for (const e of ['pointerup','pointercancel','blur']) addEventListener(e,() => this.mouse = false); }
   // ---------- Les objets voyagent vraiment : du rangement à la main, de la main au PC, et retour
   away() { for (const k in REST) { const o = this[k]; o.position.copy(REST[k]); o.quaternion.identity(); o.userData.mv = null; } this.held = this.pick2 = this.use = this.virt = null; /* place prévue oubliée : quitter pendant le rangement laissait le tournevis suspendu dans le boîtier */ this.useT = 0; this.inL = false; }
   // Avance d'une image vers P, Q en suivant la courbe d'un geste humain. rim : hauteur à franchir. Vrai quand il est arrivé
@@ -123,6 +123,29 @@ export class Bench {
     else if (this.mode) this.ui.say(m==='check' ? 'Touche une pièce pour la bouger à la main.' : 'Maintiens un repère pour souffler.','tip');
     this.refresh();
   }
+  // ---------- L'ordinateur d'à côté : toucher son écran, ou le bouton « Ordinateur », ouvre le site ; on revient à l'établi tel quel
+  siteWire() {
+    const cv = this.g.renderer?.domElement, b = this.bSite = el('button','','Ordinateur'); b.id = 'bSite'; b.onclick = () => this.openSite(); $('bRemove')?.after(b);
+    if (!cv) return; const ray = new THREE.Raycaster(), at = new THREE.Vector2(); let from = null;
+    const hit = e => { const M = this.g.monitor; if (!M || this.g.mode!=='bench' || !this.active || this.auto) return false; const scr = this.scr ??= M.g.children.find(o => o.material===M.mat); if (!scr) return false; const r = cv.getBoundingClientRect(); at.set((e.clientX-r.left)/r.width*2-1, 1-(e.clientY-r.top)/r.height*2); ray.setFromCamera(at,this.g.camera); const on = ray.intersectObject(scr)[0]; return !!on && !(this.v && ray.intersectObject(this.v,true).some(x => x.distance < on.distance && x.object.visible)); };
+    // liste ou résultat ouverts : ce toucher-là les ferme (comme partout), il n'ouvre rien de plus
+    cv.addEventListener('pointerdown', e => from = !e.button && $('picker').hidden && $('result').hidden ? { x:e.clientX, y:e.clientY, t:performance.now() } : null, true);
+    cv.addEventListener('click' /* au relâché, le « clic » du téléphone tombait ensuite sur l'ordinateur tout juste ouvert et y ouvrait une fiche */, e => { const f = from; from = null; if (f && Math.hypot(e.clientX-f.x,e.clientY-f.y) < 9 && performance.now()-f.t < 350 && performance.now()-(this.g.shutAt||0) > 420 && !this.testing && hit(e)) this.openSite(); });
+    cv.addEventListener('pointermove', e => { if (e.pointerType==='mouse') cv.style.cursor = !e.buttons && hit(e) ? 'pointer' : ''; });
+  }
+  openSite() {
+    const g = this.g; if (g.mode!=='bench' || !this.active || this.auto || this.wrapping || this.testing) return;
+    if (this.busy) { this.wantSite = true; return; } this.wantSite = false; /* en plein geste : il se finit d'abord, comme pour la croix */
+    if (!g.state.power) return this.ui.say('L’ordinateur n’a plus de courant.','bad');
+    this.guard(); for (const s of this.spots) if (s.down) { s.down = s.on = false; s.idle?.(); } this.g.renderer.domElement.style.cursor = ''; loop('blow',false); sfx.tap(); this.ui.picker(null); this.stale = true; g.openDesk();
+  }
+  // Depuis l'ordinateur, « Placer un meuble » et le balayage déplacent le joueur : pas tant qu'il travaille à l'établi
+  guard() {
+    if (this.guarded) return; this.guarded = true; const g = this.g;
+    for (const [o,k,why] of [[g.placer,'start','Quitte d’abord l’établi pour placer un meuble.'],[g,'cleanUp']]) { const f = o[k].bind(o); o[k] = (...a) => { if (!this.active) return f(...a); if (why) this.ui.say(why,'bad'); }; }
+  }
+  // Retour de l'ordinateur : le stock et les commandes ont pu changer
+  resume() { this.stale = false; const h = this.hand; if (h?.obj && !h.own && !(this.g.state.stock[h.id] > 0)) this.dropHand(); this.refresh(); }
   th(id) { return this.g.thumbs?.[id] || this.g.thumb(id); }
   order() { return this.g.order?.(this.b) || null; }
   get repair() { const o = this.order(); return !!o && o.kind!=='build'; }
@@ -135,7 +158,7 @@ export class Bench {
   // stay : geste automatique (échange) : ni interface ni pastille, et la vue va droit sur le PC, même posé de côté
   // Pas de côté devant la table : avant-bras levés. Pendants, les mains et les coudes traversaient le plateau
   sideStep(test) { const k = this.parting = {}; return this.stand(test).then(r => { if (this.parting===k) this.parting = null; return r; }); }
-  enter(stay) { const pl = this.g.player; this.parting = null; this.auto = !!stay; this.wrapping = this.wantOut = this.leaving = false; this.busy = this.turning = this.onPanel = false; this.nearing = this.letting = false; if (this.laid && !this.g.state.stock[this.laid.userData.id]) this.clear(); /* pièce partie ailleurs entre-temps */ this.press = this.poke = this.moving = this.plugging = this.lockTool = this.unsc = this.usb = null; this.endBack(); pl.busy = true; pl.hands(() => this.handsNow()); this.stand(false); this.arms.k = 0; /* resté à 1 depuis la dernière fois : vues de dos, les épaules s'étiraient */ this.active = true; this.phase = 'build'; this.hand = null; this.mode = null; this.holdK = {}; this.away(); this.screen(); const sac = this.lap && this.standK===1; this.pose(sac ? 1 : 0); this.frame('build', true); if (this.auto) { this.busy = true; this.cam.tx = this.goalCam.tx += this.slide||0; } this.g.camera.getWorldPosition(this.from = new THREE.Vector3()); this.fromQ = this.g.camera.quaternion.clone(); this.fromFov = this.g.camera.fov; this.blend = 0; tween(750, k => this.blend = k); if (!this.auto) this.ui.bench(true); this.refresh(); if (this.auto) return; if (!this.b) this.chooseCase(); else if (this.slide) this.toMat().then(() => sac && this.active && !this.wrapping && this.unpack()); else if (sac) this.unpack(); }
+  enter(stay) { const pl = this.g.player; this.parting = null; this.auto = !!stay; this.wrapping = this.wantOut = this.wantSite = this.stale = this.leaving = false; this.busy = this.turning = this.onPanel = false; this.nearing = this.letting = false; if (this.laid && !this.g.state.stock[this.laid.userData.id]) this.clear(); /* pièce partie ailleurs entre-temps */ this.press = this.poke = this.moving = this.plugging = this.lockTool = this.unsc = this.usb = null; this.endBack(); pl.busy = true; pl.hands(() => this.handsNow()); this.stand(false); this.arms.k = 0; /* resté à 1 depuis la dernière fois : vues de dos, les épaules s'étiraient */ this.active = true; this.phase = 'build'; this.hand = null; this.mode = null; this.holdK = {}; this.away(); this.screen(); const sac = this.lap && this.standK===1; this.pose(sac ? 1 : 0); this.frame('build', true); if (this.auto) { this.busy = true; this.cam.tx = this.goalCam.tx += this.slide||0; } this.g.camera.getWorldPosition(this.from = new THREE.Vector3()); this.fromQ = this.g.camera.quaternion.clone(); this.fromFov = this.g.camera.fov; this.blend = 0; tween(750, k => this.blend = k); if (!this.auto) this.ui.bench(true); this.refresh(); if (this.auto) return; if (!this.b) this.chooseCase(); else if (this.slide) this.toMat().then(() => sac && this.active && !this.wrapping && this.unpack()); else if (sac) this.unpack(); }
   // Tire le PC posé à côté jusqu'au milieu du tapis, à deux mains
   async toMat() { this.busy = this.turning = true; this.refresh(); const s0 = this.slide; await wait(350); if (this.wrapping) return; this.g.player.goTo(BENCH.pc.x+.02,-2.42,Math.PI); await tween(850, k => { if (this.wrapping) return; this.slide = s0*(1-k); this.pose(this.lap ? this.standK : 0); }, ease.body); if (this.wrapping) return; this.slide = 0; this.pose(this.lap ? this.standK : 0); sfx.put('heavy'); this.busy = this.turning = false; this.refresh(); }
   // Demandé en plein geste : le geste se finit, puis on part. Pièce ou outil en main : on les repose d'abord, ils disparaissaient d'un coup
@@ -153,7 +176,7 @@ export class Bench {
 
   // ---------- Actions disponibles
   refresh() {
-    const b = this.b, ui = this.ui; if (!this.active) return; if (this.wantOut && !this.busy) return void this.exit(); /* la croix, cliquée pendant le geste */ if (this.mode==='blow' && b && !b.dust) this.mode = null; /* plus de poussière : la bombe se pose */ if (this.auto) { this.spots = []; ui.spots([]); this.v?.setDust(b); return; } if (!b) return this.empty(); let s = [];
+    const b = this.b, ui = this.ui; if (!this.active) return; if (this.wantOut && !this.busy) return void this.exit(); /* la croix, cliquée pendant le geste */ if (this.wantSite && !this.busy) { this.wantSite = false; setTimeout(() => this.openSite()); } if (this.mode==='blow' && b && !b.dust) this.mode = null; /* plus de poussière : la bombe se pose */ if (this.auto) { this.spots = []; ui.spots([]); this.v?.setDust(b); return; } if (!b) return this.empty(); let s = [];
     const at = (x,y,z) => () => this.v.localToWorld(PLUGPOS.set(x,y,z)), at3 = p => at(p.x,p.y,p.z);
     if (this.phase === 'test') s = this.busy ? [] : [{ id:'power', label:'Allumer', pos:this.lap ? at3(this.lapPower()) : at(.162,.235,.05), run:() => this.test() }];
     else if (!this.busy) {
@@ -303,7 +326,7 @@ export class Bench {
   // Chaque zone soufflée en entier enlève sa part de poussière
   blowProg(z, k) {
     const b = this.b, key = 'bl'+z, prev = this.holdK[key]||0; this.blowing = z; if (!this.ready) return; this.holdK[key] = k; loop('blow',true,.16);
-    if (b.dust > 0) { b.blown ??= {}; const Z = Mo.dustZones(b).map(x => x[0]), rest = Z.reduce((n,x) => n+1-(b.blown[x]||0),0), inc = Math.min(1-(b.blown[z]||0), Math.max(0,k-prev)); if (inc > 0) { b.blown[z] = (b.blown[z]||0)+inc; R.blow(b, b.dust*inc/rest); if (!b.dust) delete b.blown; this.v.setDust(b); } }
+    if (b.dust > 0) { b.blown ??= {}; const Z = Mo.dustZones(b).map(x => x[0]); if (Z.every(y => b.blown[y] > .99)) b.blown = {}; /* la zone qui gardait le reste a disparu avec sa pièce : sans ça, plus rien à souffler ne l’enlevait */ const rest = Z.reduce((n,x) => n+1-(b.blown[x]||0),0), inc = Math.min(1-(b.blown[z]||0), Math.max(0,k-prev)); if (inc > 0) { b.blown[z] = (b.blown[z]||0)+inc; R.blow(b, b.dust*inc/rest); if (!b.dust) delete b.blown; this.v.setDust(b); } }
   }
   blowDone(z) { loop('blow',false); this.holdK['bl'+z] = 0; sfx.tap(); this.ui.say(this.b.dust ? `${Mo.dustName(z)} : c’est propre.` : 'Plus un grain de poussière.'); this.g.saveNow(); this.refresh(); if (this.b.dust) this.useT = 3; }
   // Bombe d'air : au repos devant soi, ou près de la zone visée ; particules
@@ -349,6 +372,7 @@ export class Bench {
     X.at.copy(C); return X.fix;
   }
   async push() { const btn = this.press = this.v.box.userData.button, y = btn.position.y; await wait(60); await this.g.player.arrive(1200); await wait(140); tween(200, (_,k) => btn.position.y = y-Math.sin(k*Math.PI)*.003, ease.lin); sfx.tap(); }
+  skipTip() { const tips = this.g.state.tips; if (!tips.skiptest) { tips.skiptest = 1; this.ui.say(this.g.input.touch ? 'Touche l’écran pour passer l’animation.' : 'Un clic passe l’animation.','tip'); } }
   // Séquence passable : un clic (sans faire tourner la vue), E ou Espace
   skippable() {
     this.skip = false; this.testing = true; const pause = ms => this.skip ? Promise.resolve() : until(() => this.skip, ms); let at = null; const downAt = e => at = [e.clientX,e.clientY], upAt = e => { if (at && Math.hypot(e.clientX-at[0],e.clientY-at[1]) < 6) this.skip = true; }; addEventListener('pointerdown',downAt); addEventListener('pointerup',upAt); this.unskip = () => { removeEventListener('pointerdown',downAt); removeEventListener('pointerup',upAt); this.testing = false; this.unskip = null; };
@@ -359,7 +383,7 @@ export class Bench {
     if (this.lap) return this.lapTest();
     const b = this.b, v = this.v, m = this.g.monitor, d = R.diagnose(b), n = id => b.parts[id] && fullName(b.parts[id].id); this.busy = true; this.refresh(); this.g.state.stats.tests++;
     const { pause, run } = this.skippable();
-    this.ui.hush(); const tips = this.g.state.tips; if (!tips.skiptest) { tips.skiptest = 1; this.ui.say(this.g.input.touch ? 'Touche l’écran pour passer l’animation.' : 'Un clic passe l’animation.','tip'); }
+    this.ui.hush(); this.skipTip();
     await this.close(); await this.push(); wait(320).then(() => this.phase==='test' && !this.wrapping && this.leave());
     const stop = () => { v.run(false); loop('fan',false); loop('load',false); this.screen(); sfx.off(); };
     if (d.stage === 'dead') { await pause(1300); return this.fail(d); }
@@ -570,6 +594,7 @@ export class Bench {
   }
   // ---------- Boucle
   update(dt, t) {
+    if (this.stale) this.resume();
     if (this.virt) { this.driver.position.copy(this.virt); this.virt = null; } // la place « prévue » du tournevis, celle que la main vise
     // La jauge part dès l'appui (un peu au ralenti tant que l'outil arrive), puis ne s'arrête plus d'une vis à l'autre. La bombe d'air, elle, attend : sinon elle soufflerait dans le vide
     for (const s of this.spots) if (s.hold && s.down && !this.busy) { if (this.ready) s.on = true; const air = s.id.startsWith('bl'), rate = !s.tool || this.ready || s.on && !air ? 1 : !air && (s.k||0) < .15 ? .35 : 0; if (rate) s.k = Math.min(1,(s.k||0)+dt*1000/s.hold*rate); s.prog?.(s.k||0); if (s.k>=1) { s.down = s.on = false; s.run(); break; } } else s.on = false;

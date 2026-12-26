@@ -55,7 +55,7 @@ export const lapBench = {
   lapOff() { this.v.run(false); loop('fan',false); loop('load',false); this.v.show('off'); },
   async lapPush() { const btn = this.press = this.v.box.userData.button, z = btn.position.z; await wait(60); await this.g.player.arrive(1200); await wait(140); tween(200, (_,k) => btn.position.z = z-Math.sin(k*PI)*.001, ease.lin); sfx.tap(); await wait(260); this.press = null; },
   async lapTest() {
-    const b = this.b, v = this.v, d = R.diagnose(b); this.busy = true; this.refresh(); this.g.state.stats.tests++; const { pause, run } = this.skippable(); this.ui.hush(); const tips = this.g.state.tips; if (!tips.skiptest) { tips.skiptest = 1; this.ui.say(this.g.input.touch ? 'Touche l’écran pour passer l’animation.' : 'Un clic passe l’animation.','tip'); }
+    const b = this.b, v = this.v, d = R.diagnose(b); this.busy = true; this.refresh(); this.g.state.stats.tests++; const { pause, run } = this.skippable(); this.ui.hush(); this.skipTip();
     const off = () => { this.lapOff(); sfx.off(); }, curve = [], heat = (k,t,n=k) => { const q = Math.min(60,Math.round(n*60)); while (curve.length <= q) curve.push(t); v.show('desk',{ temp:t, k, curve, bat:.86, glitch:d.code==='badlgpu' && k>.25 ? k : 0 }); };
     await this.lapPush(); if (d.stage==='dead') { await pause(1500); return this.fail(d); }
     sfx.power(); v.run(true,b); v.show('off',{ led:1 }); if (!b.parts.lfan?.bad && b.parts.lfan) loop('fan',true,.03); await pause(900);
