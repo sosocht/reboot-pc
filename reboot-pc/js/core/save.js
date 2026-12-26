@@ -12,7 +12,7 @@ const pause = ms => new Promise(f => setTimeout(f, ms));
 
 export const begun = s => !!s && (progressOf(s) > 0 || !!s.build || !!s.held);
 // Trois parties au plus. Chacune a son identité (gid) : deux parties commencées par le joueur ne se remplacent jamais, même au jour 1
-export const SLOTS = 3, gidOf = s => s.gid || 'g'+(s.chosen||0);
+export const SLOTS = 3, gidOf = s => typeof s.gid==='string' && s.gid || 'g'+(Number(s.chosen)||0);
 const born = s => s.gid?.[0]==='n', apart = (a, b) => (born(a) || born(b)) && a.gid !== b.gid;
 export const same = (a, b) => !apart(a,b) && (gidOf(a)===gidOf(b) || follows(a,b) || follows(b,a));
 // Les autres parties à montrer : une ligne par partie, la copie la plus avancée. Une partie en faillite ne prend pas de place
@@ -23,7 +23,7 @@ export const roomFor = (list, s) => begun(s) && games(list, s).length < SLOTS;
 // b est-elle la suite de a ? (mêmes journées en commun, rien qui recule)
 export function follows(b, a) {
   if (!a || !b || apart(a,b) || (b.chosen||0) < (a.chosen||0)) return false; // a a été recommencée ou reprise exprès depuis
-  const days = new Map((a.hist||[]).filter(Boolean).map(h => [h.day,JSON.stringify(h)])), both = (b.hist||[]).filter(h => h && days.has(h.day)); // une case vide dans une partie abîmée ne doit pas tout arrêter
+  const list = x => Array.isArray(x) ? x.filter(Boolean) : [], days = new Map(list(a.hist).map(h => [h.day,JSON.stringify(h)])), both = list(b.hist).filter(h => days.has(h.day)); // une case vide ou des journées en texte, dans une partie abîmée, ne doivent pas tout arrêter (plus rien n'était enregistré)
   if (both.some(h => days.get(h.day) !== JSON.stringify(h)) || days.size && !both.length) return false;
   return (b.day||1) >= (a.day||1) && Object.keys(a.goals||{}).every(k => b.goals?.[k]) && Object.keys(a.up||{}).every(k => b.up?.[k]) && Object.keys(a.stats||{}).every(k => (b.stats?.[k]||0) >= a.stats[k]);
 }
@@ -93,7 +93,7 @@ export class SaveStore {
   kept() { const L = read(KEPT); return Array.isArray(L) ? this.left(L.filter(valid)) : []; }
   // Parties supprimées par le joueur : on retient lesquelles, sinon la copie d'un autre appareil les ferait revenir. Rejouée depuis ailleurs, une partie revient
   gone() { const L = read(GONE); return Array.isArray(L) ? L : []; }
-  left(L) { const G = this.gone(); return !G.length ? L : L.filter(k => !G.some(t => t.s===k.savedAt || t.g && t.g===k.gid && k.savedAt <= t.at)); }
+  left(L) { const G = this.gone(); return !G.length ? L : L.filter(k => !G.some(t => t && (t.s===k.savedAt || t.g && t.g===k.gid && k.savedAt <= t.at))); }
   // Supprime une partie gardée (jamais celle en cours). Partie créée par le joueur : toutes ses copies ; plus ancienne : elle et ce dont elle est la suite
   drop(k) { const L = this.kept(), out = L.filter(x => x.savedAt===k.savedAt || (born(k) ? x.gid===k.gid : follows(k,x))); if (!out.length) return true; const at = Date.now(); if (!write(GONE, [...this.gone(), ...out.map(x => ({ g:born(x) ? x.gid : '', s:x.savedAt, at }))].slice(-60))) return false; write(KEPT, L.filter(x => !out.includes(x))); this.pushKept(); return true; }
   // rend false si le navigateur a refusé de la ranger : l’appelant ne doit alors rien remplacer
