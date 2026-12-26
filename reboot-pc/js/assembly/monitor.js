@@ -21,7 +21,8 @@ function azerty(b){
   const inks=canvasTex(Math.round(U*15*S),Math.round(D*S),(x,w,h)=>{ x.clearRect(0,0,w,h); x.fillStyle='#f4f6fa'; x.textAlign='center'; x.textBaseline='middle'; AZERTY.forEach((row,r)=>{ let u=0; for(const [k,l=1] of row){ const cx=(u+l/2)*U*S, cy=(r+.5)*P*S, two=k.split(' '); if(two.length===2&&k!=='Alt Gr'){ x.font=`700 32px ${F}`; x.fillText(two[0],cx,cy-18); x.fillText(two[1],cx,cy+20); } else { x.font=`700 ${k.length===1?58:k==='▲▼'?26:k.length<4?38:30}px ${F}`; x.fillText(k,cx,cy+2); } u+=l; } }); });
   inks.anisotropy=16; b.push(0,.0125,0,0,0,0); b.add(G.rbox(U*15+.014,.017,D+.014,.006),body,0,0,0,tilt);
   // chaque touche est une pièce à part : base large, dessus un peu plus étroit, comme les vraies
-  AZERTY.forEach((row,r)=>{ let u=0; const z=-D/2+(r+.5)*P; for(const [,l=1] of row){ const x=(u+l/2-7.5)*U; b.add(G.rbox(l*U-.0026,.006,P-.0026,.0014,1),cap,x,.0105-z*tilt,z,tilt); b.add(G.rbox(l*U-.0052,.005,P-.0054,.0016,2),cap,x,.0136-z*tilt,z-.0004,tilt); u+=l; } });
+  const formes={}, touche=l=>formes[l]??=[G.rbox(l*U-.0026,.006,P-.0026,.0014,1),G.rbox(l*U-.0052,.005,P-.0054,.0016,2)]; /* une forme par largeur, pas par touche */
+  AZERTY.forEach((row,r)=>{ let u=0; const z=-D/2+(r+.5)*P; for(const [,l=1] of row){ const x=(u+l/2-7.5)*U, [bas,haut]=touche(l); b.add(bas,cap,x,.0105-z*tilt,z,tilt); b.add(haut,cap,x,.0136-z*tilt,z-.0004,tilt); u+=l; } });
   b.add(G.plane(U*15,D),new THREE.MeshStandardMaterial({map:inks,transparent:true,depthWrite:false,roughness:.6,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),0,.01625,0,-Math.PI/2+tilt); b.pop();
 }
 export class Monitor {
