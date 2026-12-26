@@ -8,6 +8,8 @@ export const info = id => CATALOG[id] || GOODS[id];
 export const label = p => p.slot==='ram' ? `${p.name} ${p.spec[0].split(' ')[0]}` : p.name;
 // Après « Commander », le second clic d'un double clic ne doit rien déclencher sur l'écran qui suit
 export const calm = () => { const stop = e => { if (e.isTrusted && e.detail) { e.stopPropagation(); e.preventDefault(); } }; addEventListener('click',stop,true); setTimeout(() => removeEventListener('click',stop,true),450); };
+// Au doigt seulement : « Ajouter » devient « − 1 + » à la même place, le second toucher d'un double toucher en mettait deux au panier
+export const calmDoigt = () => { if (globalThis.document?.documentElement.classList.contains('tactile')) calm(); };
 // « Vider » se rattrape : le panier retiré est gardé le temps d’un clic
 let kept = null;
 export const nItems = n => `${n} article${n>1?'s':''}`;
