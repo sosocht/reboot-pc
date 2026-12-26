@@ -17,5 +17,6 @@ export const UPDATES = [
   'Pièces de luxe : deux de plus dans chaque rayon Élite',
   'Trois parties enregistrées',
   'Version téléphone',
+  'Plein écran sur téléphone, sous les boutons de Claude',
 ];
 export const RELEASE = `L${UPDATES.length}`;

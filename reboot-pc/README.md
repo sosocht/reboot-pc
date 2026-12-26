@@ -42,7 +42,7 @@ Les parties de la phase 1 (format 1) sont converties au chargement.
 6. Vendeur, magasinier, technicien, succès, choix du personnage.
 
 ### Dernière version
-- Téléphone : `index.html` pose `html.tactile` (écran tactile, ou `#telephone` pour l'émulateur, avec sa sauvegarde à part) ; tout le style est dans `css/mobile.css`, un PC n'a jamais cette classe. Joystick, `#act`, `#act2`, `#jump`, message « Tourne ton téléphone » (`#tourne`). Textures légères seulement : 17 Mo de moins.
+- Téléphone : `index.html` pose `html.tactile` (écran tactile) ; tout le style est dans `css/mobile.css`, un PC n'a jamais cette classe. Joystick, `#act`, `#act2`, `#jump`, message « Tourne ton téléphone » (`#tourne`). Plein écran sous l'encoche et sous les boutons de l'app Claude (`viewport-fit=cover`) : toute position se cale sur `--st --sr --sb --sl`. Textures légères seulement : 17 Mo de moins.
 - En haut à gauche : images par seconde (`meter` dans `main.js`) et version du jeu (`js/data/version.js`, une ligne par grosse mise à jour, le numéro suit).
 - Sommes d'argent : toujours `mille()` (`js/data/money.js`) ou `eur()`, avec une virgule après les milliers (13,126 €), choix du joueur.
 - Pièces de luxe (`lux:true` dans `catalog.js`) : deux par rayon, au-dessus de tout le reste, jusqu'à 5,990 € (GX 6090 Titan). Looks `titane` et `royale` dans `elite.js`, blindages `heat` dans `models.js`.

@@ -24,7 +24,9 @@ export class UI {
     else if (!this.gt) put();
   }
   // Le conseil sous l'objectif. Pendant la coche verte, celui de l'étape suivante attend avec elle
-  hint(txt, cls='') { this.gh = [txt,cls]; if (this.gt) return; const e = $('now'); if (e.textContent !== txt) e.textContent = txt; e.className = cls; show(e, !!txt); document.body.style.setProperty('--gh',`${document.querySelector('.goal').offsetHeight+8}px`); }
+  hint(txt, cls='') { this.gh = [txt,cls]; if (this.gt) return; const e = $('now'); if (e.textContent !== txt) { e.textContent = txt; this.tell(); } e.className = cls; show(e, !!txt); document.body.style.setProperty('--gh',`${document.querySelector('.goal').offsetHeight+8}px`); }
+  // Téléphone : le conseil se montre quelques secondes, puis laisse la place au jeu ; un doigt sur l'objectif le remontre
+  tell() { const g = document.querySelector('.goal'); g.onclick ??= () => this.tell(); g.classList.add('dit'); clearTimeout(this.tellT); this.tellT = setTimeout(() => g.classList.remove('dit'), 7000); }
   // L'argent compte jusqu'à sa nouvelle valeur : on voit ce qui rentre et ce qui sort. Caché (établi, menu), il change d'un coup
   money(n) {
     if (n === this.mTo) return; const e = $('money'), from = this.mNow, put = v => { this.mNow = v; e.textContent = eur(v); e.classList.toggle('neg',v<0); }; this.mTo = n; cancelAnimationFrame(this.mRaf);
@@ -32,7 +34,7 @@ export class UI {
     if (n < from) { e.classList.remove('up','down'); void e.offsetWidth; e.classList.add('down'); }
     const t0 = performance.now(), f = t => { const k = Math.max(0,Math.min(1,(t-t0)/700)); put(k<1 ? Math.round(from+(n-from)*(1-Math.pow(1-k,3))) : n); if (k<1) this.mRaf = requestAnimationFrame(f); }; this.mRaf = requestAnimationFrame(f);
   }
-  stars(n) { const e = $('stars'); if (n === this.sn) return; const up = n > this.sn && !$('hud').hidden; this.sn = n; e.textContent = '★'.repeat(n)+'☆'.repeat(Math.max(0,MAX-n)); e.setAttribute('aria-label',`${n} étoile${n>1?'s':''} sur ${MAX}`); e.classList.remove('up'); if (up) { void e.offsetWidth; e.classList.add('up'); } }
+  stars(n) { const e = $('stars'); if (n === this.sn) return; const up = n > this.sn && !$('hud').hidden; this.sn = n; e.dataset.n = n; e.textContent = '★'.repeat(n)+'☆'.repeat(Math.max(0,MAX-n)); e.setAttribute('aria-label',`${n} étoile${n>1?'s':''} sur ${MAX}`); e.classList.remove('up'); if (up) { void e.offsetWidth; e.classList.add('up'); } }
   // Deuxième choix sur le même objet (touche R), affiché au-dessus du premier
   prompt2(txt, touch) { if (this.pt2 !== txt) { this.pt2 = txt; $('promptText2').textContent = $('actText2').textContent = txt || ''; } show($('prompt2'), !!txt && !touch); show($('act2'), !!txt && touch); }
   prompt(txt, touch, alt=null) { this.prompt2(alt,touch); const p = $('prompt'); if (this.pt !== txt) { this.pt = txt; $('promptText').textContent = txt || ''; $('actText').textContent = txt || ''; } show(p, !!txt && !touch); show($('act'), !!txt && touch); }

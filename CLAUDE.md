@@ -32,5 +32,4 @@ Artifact « REBOOT PC », slug `7d7f1957-2694-4176-8ec4-3ea83bc26acc`, https://c
 1. `get_artifact` pour la version, `list_files` pour les empreintes.
 2. `publish_files` avec seulement les fichiers changés de `index.html`, `css/`, `js/`, `assets/packs/` (jamais `tests/`, `tools/`, README, `package.json`, textures sources), `base_version`, `shared_live: "public"`, `artifact_title: "REBOOT PC"`.
 3. Compare les empreintes sha256 après l'envoi. Puis commit et push.
-Émulateur de téléphone (privé, pour voir le mode mobile dans le panneau) : artifact slug `bf9684ee-f05c-41f3-8a2f-674453b361ed`. Mêmes fichiers `css/`, `js/` et `assets/packs/` (sans `tex0-3`), plus `jeu.html`, copie de `index.html` ; son `index.html` à lui dessine le téléphone (`tools/telephone.html`). Envoie-y aussi chaque changement.
 Après un nouveau fichier dans `js/` : `python3 tools/preload.py`.
