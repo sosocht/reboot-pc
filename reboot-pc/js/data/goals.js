@@ -35,7 +35,7 @@ const hardGoal = (id, text, tip) => { const n = QUESTS.find(q => q.id===id).n, m
     s => (s.stats[id]||0) >= n, g => { const s = g.state, o = mine(s); return !o || o.state==='ready' ? null : [s.build,s.held].some(b => b?.order===o.id) ? BENCH(g) : s.shelf.some(b => b?.order===o.id) ? SHELF(g) : s.counter?.order===o.id ? COUNTER(g) : null; }, n>1 ? s => ({ done:Math.min(n,s.stats[id]||0), total:n }) : undefined); };
 
 // Réussis en avance, ils restent acquis : un PC exposé puis vendu, un PC de luxe sorti des 5 dernières ventes, 3 étoiles perdues depuis
-const HELD = ['expo','stars','hire','salle','bijou','crown'];
+const HELD = ['stand','expo','stars','hire','salle','bijou','crown'];
 export const early = (s,R) => { for (const g of GOALS) if (HELD.includes(g.id) && !s.goals[g.id] && !s.deja?.[g.id] && g.done(s,R)) (s.deja ??= {})[g.id] = 1; };
 
 export const GOALS = [
@@ -67,11 +67,11 @@ export const GOALS = [
     s => stand(s) ? { done:Math.min(3,s.stats.goods), total:3 } : null),
   goal('paint', 'Refais les murs ou le sol', work(PAINT,'Une peinture ne coûte pas cher et change tout.'),
     s => Object.keys(s.up).some(k => k.startsWith('wall_') || k.startsWith('floor_')), workAt(PAINT)),
-  goal('expo', 'Expose un PC fini', s => !s || s.held ? 'Sur la banquette de la vitrine ou sur une table d’exposition.' : mine(s) ? 'Prends un PC de l’étagère, puis pose-le en vitrine ou sur une table.' : 'Monte et teste un PC pour toi, sans commande.',
+  goal('expo', 'Expose un PC fini', s => !s || s.held ? 'Sur la banquette de la vitrine ou sur une table d’exposition.' : mine(s) ? 'Prends un PC de l’étagère, puis pose-le en vitrine ou sur une table.' : s.build?.tested && !s.build.order ? 'Ton PC est sur l’établi : range-le, puis expose-le.' : 'Monte et teste un PC pour toi, sans commande.',
     exposed, g => { if (!g.state.held) return mine(g.state) ? SHELF(g) : BENCH(g); const d = g.state.deco.find(d => DECOR[d.id]?.pc); return d ? V(g,d.x,.95,d.z) : g.state.use.front ? V(g,2.6,.7,3.1) : PC(g); }),
   goal('stars', 'Atteins 3 étoiles', 'Un PC frais et sans poussière plaît plus : l’écran de test te le dit.',
     s => level(s) >= 3, () => null, s => ({ done:Math.min(3,level(s)), total:3 })),
-  goal('hire', 'Embauche quelqu’un', 'Les salaires sont payés chaque soir. Vérifie ta caisse avant.',
+  goal('hire', 'Embauche quelqu’un', s => s && level(s) < 2 ? 'Il te faut 2 étoiles pour embaucher : des clients contents t’en donnent.' : 'Les salaires sont payés chaque soir. Vérifie ta caisse avant.',
     s => s.team.length > 0, PC),
   goal('showroom', 'Ouvre le showroom', work(['showroom'],'La deuxième salle donne de la place pour tes plus beaux PC.'),
     s => s.up.showroom, workAt(['showroom'])),
