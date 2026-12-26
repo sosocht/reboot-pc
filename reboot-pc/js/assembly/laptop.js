@@ -13,7 +13,6 @@ import { scrap } from '../core/assets.js';
 const { once } = Art, PI = Math.PI, V = (x,y,z) => new THREE.Vector3(x,y,z), clamp = x => Math.max(0,Math.min(1,x));
 const F = '"Barlow Condensed","Arial Narrow",sans-serif';
 export const LAP = { w:.356, d:.238, half:.178, open:-1.95 };
-const FLOOR = -.114;                      // le tapis, dans la vue couchée
 export const UPSIDE = -.0973, UPRIGHT = -.1012; // hauteur du corps : à l'envers sur son écran, à l'endroit sur ses patins
 const PLATE = -.0866, PCB = -.1000;       // capot (milieu) et dessus de la carte
 const CPU = [.004,-.045];
@@ -246,7 +245,7 @@ export class LapView extends THREE.Group {
   }
   sync(b) { for (const s in b.parts) { this.put(s,b.parts[s].id); if (b.parts[s].secured) (this.parts[s].userData.screws||[]).forEach((_,i) => this.screwAt(s,i)); if (b.parts[s].loose) this.loose(s); } if (b.paste) this.put('paste'); this.setDust(b); }
   show(kind, d={}) { // écran : 'off' ou une image
-    const m = this.screenMat, on = kind!=='off'; this.box.userData.ledMat.emissiveIntensity = on || d.led ? 2.4 : 0; if (!on) { m.emissiveIntensity = 0; m.emissiveMap = null; m.needsUpdate = true; return; }
+    const m = this.screenMat, on = kind!=='off'; this.box.userData.ledMat.emissiveIntensity = on || d.led ? 2.4 : 0; if (!on) { m.emissiveIntensity = 0; m.emissiveMap = null; m.needsUpdate = true; this.tx?.dispose(); /* éteint : son image quitte la carte graphique (elle y restait après chaque portable rangé) ; rallumé, elle repart */ return; }
     if (!this.cv) { this.cv = document.createElement('canvas'); this.cv.width = 1024; this.cv.height = 640; this.tx = new THREE.CanvasTexture(this.cv); this.tx.colorSpace = THREE.SRGBColorSpace; this.tx.anisotropy = 8; } paintScreen(this.cv.getContext('2d'),1024,640,kind,{ brand:this.caseInfo.brand, ...d }); this.tx.needsUpdate = true; if (m.emissiveMap!==this.tx) { m.emissiveMap = this.tx; m.needsUpdate = true; } m.emissiveIntensity = 1.05;
   }
   // Même langage que PCView : sans objet ici

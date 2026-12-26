@@ -326,7 +326,7 @@ export class Bench {
   // Chaque zone soufflée en entier enlève sa part de poussière
   blowProg(z, k) {
     const b = this.b, key = 'bl'+z, prev = this.holdK[key]||0; this.blowing = z; if (!this.ready) return; this.holdK[key] = k; loop('blow',true,.16);
-    if (b.dust > 0) { b.blown ??= {}; const Z = Mo.dustZones(b).map(x => x[0]), rest = Z.reduce((n,x) => n+1-(b.blown[x]||0),0), inc = Math.min(1-(b.blown[z]||0), Math.max(0,k-prev)); if (inc > 0) { b.blown[z] = (b.blown[z]||0)+inc; R.blow(b, b.dust*inc/rest); if (!b.dust) delete b.blown; this.v.setDust(b); } }
+    if (b.dust > 0) { b.blown ??= {}; const Z = Mo.dustZones(b).map(x => x[0]); if (Z.every(y => b.blown[y] > .99)) b.blown = {}; /* la zone qui gardait le reste a disparu avec sa pièce : sans ça, plus rien à souffler ne l’enlevait */ const rest = Z.reduce((n,x) => n+1-(b.blown[x]||0),0), inc = Math.min(1-(b.blown[z]||0), Math.max(0,k-prev)); if (inc > 0) { b.blown[z] = (b.blown[z]||0)+inc; R.blow(b, b.dust*inc/rest); if (!b.dust) delete b.blown; this.v.setDust(b); } }
   }
   blowDone(z) { loop('blow',false); this.holdK['bl'+z] = 0; sfx.tap(); this.ui.say(this.b.dust ? `${Mo.dustName(z)} : c’est propre.` : 'Plus un grain de poussière.'); this.g.saveNow(); this.refresh(); if (this.b.dust) this.useT = 3; }
   // Bombe d'air : au repos devant soi, ou près de la zone visée ; particules
@@ -372,6 +372,7 @@ export class Bench {
     X.at.copy(C); return X.fix;
   }
   async push() { const btn = this.press = this.v.box.userData.button, y = btn.position.y; await wait(60); await this.g.player.arrive(1200); await wait(140); tween(200, (_,k) => btn.position.y = y-Math.sin(k*Math.PI)*.003, ease.lin); sfx.tap(); }
+  skipTip() { const tips = this.g.state.tips; if (!tips.skiptest) { tips.skiptest = 1; this.ui.say(this.g.input.touch ? 'Touche l’écran pour passer l’animation.' : 'Un clic passe l’animation.','tip'); } }
   // Séquence passable : un clic (sans faire tourner la vue), E ou Espace
   skippable() {
     this.skip = false; this.testing = true; const pause = ms => this.skip ? Promise.resolve() : until(() => this.skip, ms); let at = null; const downAt = e => at = [e.clientX,e.clientY], upAt = e => { if (at && Math.hypot(e.clientX-at[0],e.clientY-at[1]) < 6) this.skip = true; }; addEventListener('pointerdown',downAt); addEventListener('pointerup',upAt); this.unskip = () => { removeEventListener('pointerdown',downAt); removeEventListener('pointerup',upAt); this.testing = false; this.unskip = null; };
@@ -382,7 +383,7 @@ export class Bench {
     if (this.lap) return this.lapTest();
     const b = this.b, v = this.v, m = this.g.monitor, d = R.diagnose(b), n = id => b.parts[id] && fullName(b.parts[id].id); this.busy = true; this.refresh(); this.g.state.stats.tests++;
     const { pause, run } = this.skippable();
-    this.ui.hush(); const tips = this.g.state.tips; if (!tips.skiptest) { tips.skiptest = 1; this.ui.say(this.g.input.touch ? 'Touche l’écran pour passer l’animation.' : 'Un clic passe l’animation.','tip'); }
+    this.ui.hush(); this.skipTip();
     await this.close(); await this.push(); wait(320).then(() => this.phase==='test' && !this.wrapping && this.leave());
     const stop = () => { v.run(false); loop('fan',false); loop('load',false); this.screen(); sfx.off(); };
     if (d.stage === 'dead') { await pause(1300); return this.fail(d); }
