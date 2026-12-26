@@ -111,3 +111,28 @@ test('deux onglets : l’ancien n’efface pas la partie de l’autre', () => {
   wipe(); const s = real(); mem['reboot-pc.save'] = JSON.stringify(s); const a = new SaveStore(); const vieux = a.local(); const n = played(s,2); mem['reboot-pc.save'] = JSON.stringify(n);
   a.save(vieux); clearTimeout(a.timer); assert.deepEqual(a.kept().map(k => k.day), [n.day]);
 });
+// ---------- Trois parties au plus
+const { games, others, roomFor, same, gidOf, SLOTS } = await import('../js/core/save.js');
+const neuve = (t, d=1) => { const s = { ...newState(), chosen:t, gid:`n${t}`, savedAt:t+1 }; s.goals.power = 1; for (let i=1;i<d;i++) { s.hist.push({ day:s.day, in:i, out:1 }); s.day++; } return s; };
+test('trois parties : aucune ne remplace l’autre, même au premier jour, et la quatrième est refusée', () => {
+  const vraie = { ...real(), gid:gidOf(real()) }, a = neuve(1000), b = neuve(2000); assert.equal(SLOTS,3); assert.ok(roomFor([],vraie)); assert.ok(!roomFor([],newState()));
+  let L = keep([],vraie); assert.ok(roomFor(L,a)); L = keep(L,a); assert.equal(L.length,2); assert.equal(games(L,b).length,3); assert.ok(!roomFor(L,b)); assert.deepEqual(games(L,b).map(gidOf),['g'+(vraie.chosen||0),'n1000','n2000']);
+  assert.ok(!follows(b,a) && !same(a,b)); L = keep(L,b); assert.equal(L.length,3); assert.deepEqual(games(L,a).map(gidOf),games(L,b).map(gidOf),'l’ordre ne bouge pas'); assert.equal(games(L,vraie).find(k => gidOf(k)==='g'+(vraie.chosen||0)).money,real().money);
+});
+test('copie de secours de la même partie : elle ne prend pas de place ; partie en faillite non plus', () => {
+  const s = real(), autre = played(s); autre.hist.at(-1).in = 777; const moi = played(s,2), L = keep([],autre); assert.equal(others(L,moi).length,0); assert.ok(roomFor(L,moi)); assert.equal(others([{ ...neuve(5,3), broke:3 }],moi).length,0);
+});
+test('huit copies au plus : la seule copie d’une partie ne part jamais avant un doublon', () => {
+  const a = neuve(1000); let L = keep([],a); for (let i=0;i<12;i++) { const z = neuve(2000,3); z.hist[0].in = 50+i; z.savedAt = 9e12+i; L = keep(L,z); } assert.equal(L.length,8); assert.ok(L.some(k => k.gid==='n1000'));
+});
+test('changer de partie puis revenir : chacune reprend où elle en était', () => {
+  wipe(); const st = new SaveStore(), vraie = { ...real(), gid:gidOf(real()) }; st.keep(vraie); let cur = neuve(1000,2); cur.money = 77; st.keep(cur); cur = { ...copy(st.kept().find(k => k.gid===vraie.gid)), chosen:3000 }; assert.equal(cur.money,real().money); cur = played(cur); st.keep(cur);
+  assert.deepEqual(st.kept().map(gidOf).sort(),[vraie.gid,'n1000'].sort()); assert.equal(st.kept().find(k => k.gid===vraie.gid).day,real().day+1); assert.equal(st.kept().find(k => k.gid==='n1000').money,77);
+});
+test('partie supprimée : elle ne revient pas par un autre appareil, les autres restent', async () => {
+  const M = monde(), s0 = real(); M.base[P] = { json:JSON.stringify(s0), savedAt:1, dev:'x' }; const mac = await appareil('mac',M), win = await appareil('win',M), a = neuve(1000,3), b = neuve(2000,2);
+  await mac.avec(async () => { mac.st.keep(a); mac.st.keep(b); await tick(); }); await win.avec(async () => { await win.st.pullKept(); assert.deepEqual(win.st.kept().map(gidOf).sort(),['n1000','n2000']); });
+  await mac.avec(async () => { assert.ok(mac.st.drop(a)); await tick(); assert.deepEqual(mac.st.kept().map(gidOf),['n2000']); });
+  await win.avec(async () => { await win.st.pushKept(); await tick(); assert.deepEqual(win.st.kept().map(gidOf),['n2000']); }); await mac.avec(async () => { await mac.st.pullKept(); assert.deepEqual(mac.st.kept().map(gidOf),['n2000']); });
+  assert.equal(JSON.parse(M.base[P].json).money,s0.money,'la partie en cours n’est pas touchée'); M.ici.forEach(A => A.ferme());
+});

@@ -15,5 +15,6 @@ export const UPDATES = [
   '10 étoiles et quêtes de portables',
   'Pièces de portable sous cadenas et quêtes de PC fixes très abîmés',
   'Pièces de luxe : deux de plus dans chaque rayon Élite',
+  'Trois parties enregistrées',
 ];
 export const RELEASE = `L${UPDATES.length}`;

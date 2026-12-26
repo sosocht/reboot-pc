@@ -6,7 +6,7 @@ import { NAMES, isWoman } from '../data/people.js';
 import { repair } from './repair.js';
 export const SKIN0 = { who:'m04', hair:'afro', hairColor:'#2a201b', beard:'full', glasses:'none', top:'bomber', topColor:'#1d1f22', legs:'#4a4235', skin:0, size:1 };
 const extra = () => ({
-  orders:[], counter:null, win:[null,null], sold:[], rep:0, day:1, hour:9, today:null, book:{ in:0, out:0, list:[] }, hist:[], goods:{}, deco:[], up:{}, use:{}, team:[], worked:{}, box:[], cart:{}, bought:{}, ranked:1, recent:[], broke:0 /* jour de la faillite */, wip:Array(WIP).fill(null), bilan:0 /* jour dont le bilan n’a pas encore été lu */, skin:{ ...SKIN0 }, shop:'REBOOT', radio:{ on:false, st:0, vol:.6 }, nid:1, chosen:0 /* quand le joueur a recommencé, ou repris une partie gardée */, medals:{}, deja:{} /* objectifs réussis avant leur tour */,
+  orders:[], counter:null, win:[null,null], sold:[], rep:0, day:1, hour:9, today:null, book:{ in:0, out:0, list:[] }, hist:[], goods:{}, deco:[], up:{}, use:{}, team:[], worked:{}, box:[], cart:{}, bought:{}, ranked:1, recent:[], broke:0 /* jour de la faillite */, wip:Array(WIP).fill(null), bilan:0 /* jour dont le bilan n’a pas encore été lu */, skin:{ ...SKIN0 }, shop:'REBOOT', radio:{ on:false, st:0, vol:.6 }, nid:1, chosen:0 /* quand le joueur a recommencé, ou repris une partie gardée */, gid:'' /* quelle partie : « n… » créée par le joueur, « g… » partie d’avant les trois emplacements */, medals:{}, deja:{} /* objectifs réussis avant leur tour */,
 });
 export const newState = () => ({
   v:VERSION, savedAt:0, money:2000, power:false, door:false,

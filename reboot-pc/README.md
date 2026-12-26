@@ -22,7 +22,7 @@ Simulateur 3D de magasin d'informatique, dans le navigateur (Mac, Windows, tél�
 | `assets/` | Textures sources WebP (`tex`, `mod`) et `packs/`, la version compactée que charge le jeu (`python3 tools/pack-textures.py` après un changement ; `tools/pack-people.py` pour les personnes `p_*.js`). (Poly Haven CC0, Rocketbox MIT). Licences : `assets/CREDITS.txt`. |
 
 ## Sauvegarde
-Copie immédiate dans le navigateur, puis sur le compte Claude quand le jeu tourne en artifact. Un seul joueur, une seule partie : chaque appareil suit le compte en direct et reprend tout seul la partie la plus avancée. « Nouvelle partie » garde l'ancienne de côté, un bouton de l'écran d'accueil y ramène.
+Copie immédiate dans le navigateur, puis sur le compte Claude quand le jeu tourne en artifact. Un seul joueur, trois parties au plus (`SLOTS`, `games`, `roomFor` dans `save.js`, liste « Mes parties » du menu : `slots` dans `main.js`). Une seule est en cours : chaque appareil la suit en direct et reprend tout seul la plus avancée. Les autres attendent dans `kept`, reconnues par leur `gid` (« n… » créée par le joueur, « g… » d'avant). Une partie supprimée est notée dans `gone`, pour qu'un autre appareil ne la fasse pas revenir. Les copies de secours d'une même partie ne prennent pas de place.
 
 Les parties de la phase 1 (format 1) sont converties au chargement.
 

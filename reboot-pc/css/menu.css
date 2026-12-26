@@ -22,8 +22,18 @@
 #menu .panel>*{grid-column:1/-1}
 #menu .panel>#bCloseMenu{grid-column:auto} /* sinon la croix flotte loin du coin */
 #menu .panel>#mSkin{grid-column:1}#menu .panel>#mView{grid-column:2}
-#mSkin,#mView,#bKept,#bNew{padding-inline:.6rem;font-size:.95rem}
-#bNew{margin-top:.25rem;background:none;box-shadow:none;color:var(--ink2);justify-self:center}
+#mSkin,#mView,#bKept{padding-inline:.6rem;font-size:.95rem}
+/* Mes parties : trois lignes, la partie en cours en bleu, les places libres en pointillé */
+#slots{margin-top:1rem}#slots h2{font-size:.94rem;font-weight:560;letter-spacing:0;color:var(--ink2)}
+#slotList{display:flex;flex-direction:column;gap:.35rem;margin-top:.45rem}
+.slot{display:flex;align-items:center;border-radius:var(--r1);background:var(--well)}.slot:not(.free):hover{background:var(--well2)}
+#slots .slot button{background:none;box-shadow:none}
+.slot .go{flex:1;justify-content:flex-start;gap:.6rem;min-height:2.6rem;padding:0 .85rem;border-radius:var(--r1);font-size:.95rem;font-weight:520;white-space:nowrap;scale:none}
+.slot .go b{font-weight:640}.slot .go span{color:var(--ink2);overflow:hidden;text-overflow:ellipsis}.slot .go i{margin-left:auto;font-style:normal;font-size:.84rem;font-weight:600;color:var(--act)}
+.slot.cur{background:var(--act-soft);box-shadow:inset 0 0 0 1.5px var(--act)}
+#slots .slot .x{width:2.6rem;min-height:2.6rem;border-radius:var(--r1);color:var(--ink3)}#slots .slot .x:hover{color:var(--bad)}.slot .x::before,.slot .x::after{width:.85rem}
+.slot.free{background:none;outline:1.5px dashed rgba(255,255,255,.2);outline-offset:-1.5px}.slot.free .go{justify-content:center;color:var(--ink2)}.slot.free .go:hover:not(:disabled){background:var(--well);color:var(--ink)}
+#slotsFull{margin-top:.5rem;font-size:.86rem;line-height:1.4;color:var(--ink3)}
 #menu .set{margin-top:.8rem;padding:.6rem .7rem .6rem 1rem;display:grid;grid-template-columns:auto 1fr;gap:.25rem 1rem;align-items:center;font-size:.94rem;font-weight:540}
 .set label{color:var(--ink2);white-space:nowrap}
 .set select{width:100%;min-height:2.6rem;padding:0 1.9rem 0 .85rem;background-position:right .75rem center}

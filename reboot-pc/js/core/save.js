@@ -3,7 +3,7 @@
 // un appareil resté en retard reprend la partie du compte tout seul, sans question ; une partie remplacée est gardée de côté.
 import { valid, progressOf } from './state.js';
 const TQ = new URLSearchParams(location.search).get('test'), TEST = TQ !== null, TN = TQ ? '.'+TQ : ''; // mode test : clé séparée, la vraie partie n’est jamais touchée
-const KEY = TEST ? 'reboot-pc.test'+TN : 'reboot-pc.save', PREF = TEST ? 'reboot-pc.test-prefs'+TN : 'reboot-pc.prefs', KEPT = KEY+'.kept', ORIG = KEY+'.original', DEV = 'reboot-pc.device', MAX = 8;
+const KEY = TEST ? 'reboot-pc.test'+TN : 'reboot-pc.save', PREF = TEST ? 'reboot-pc.test-prefs'+TN : 'reboot-pc.prefs', KEPT = KEY+'.kept', ORIG = KEY+'.original', DEV = 'reboot-pc.device', MAX = 8, GONE = KEY+'.gone';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, typeof v==='string' ? v : JSON.stringify(v)); return true; } catch { return false; } };
 const bound = (p, ms) => { let t; return Promise.race([p, new Promise((_, r) => { t = setTimeout(() => r(new Error('timeout')), ms); })]).finally(() => clearTimeout(t)); };
@@ -11,9 +11,18 @@ const parse = j => { try { const s = JSON.parse(j); return valid(s) ? s : null; 
 const pause = ms => new Promise(f => setTimeout(f, ms));
 
 export const begun = s => !!s && (progressOf(s) > 0 || !!s.build || !!s.held);
+// Trois parties au plus. Chacune a son identité (gid) : deux parties commencées par le joueur ne se remplacent jamais, même au jour 1
+export const SLOTS = 3, gidOf = s => s.gid || 'g'+(s.chosen||0);
+const born = s => s.gid?.[0]==='n', apart = (a, b) => (born(a) || born(b)) && a.gid !== b.gid;
+export const same = (a, b) => !apart(a,b) && (gidOf(a)===gidOf(b) || follows(a,b) || follows(b,a));
+// Les autres parties à montrer : une ligne par partie, la copie la plus avancée. Une partie en faillite ne prend pas de place
+export function others(list, s) { const L = []; for (const k of [...list].sort((a,b) => progressOf(b)-progressOf(a))) if (!k.broke && !same(k,s) && !L.some(o => same(o,k))) L.push(k); return L; }
+// Toutes les parties, de la plus ancienne à la plus récente : l'ordre ne bouge pas quand on passe de l'une à l'autre
+export const games = (list, s) => [...others(list, s), ...(begun(s) ? [s] : [])].sort((a,b) => gidOf(a).slice(1)-gidOf(b).slice(1));
+export const roomFor = (list, s) => begun(s) && games(list, s).length < SLOTS;
 // b est-elle la suite de a ? (mêmes journées en commun, rien qui recule)
 export function follows(b, a) {
-  if (!a || !b || (b.chosen||0) < (a.chosen||0)) return false; // a a été recommencée ou reprise exprès depuis
+  if (!a || !b || apart(a,b) || (b.chosen||0) < (a.chosen||0)) return false; // a a été recommencée ou reprise exprès depuis
   const days = new Map((a.hist||[]).filter(Boolean).map(h => [h.day,JSON.stringify(h)])), both = (b.hist||[]).filter(h => h && days.has(h.day)); // une case vide dans une partie abîmée ne doit pas tout arrêter
   if (both.some(h => days.get(h.day) !== JSON.stringify(h)) || days.size && !both.length) return false;
   return (b.day||1) >= (a.day||1) && Object.keys(a.goals||{}).every(k => b.goals?.[k]) && Object.keys(a.up||{}).every(k => b.up?.[k]) && Object.keys(a.stats||{}).every(k => (b.stats?.[k]||0) >= a.stats[k]);
@@ -34,7 +43,8 @@ export const former = (list, s) => list.filter(k => !k.broke && !follows(s, k) &
 export function keep(list, s, max = MAX) {
   if (!begun(s) || list.some(k => k.savedAt === s.savedAt || follows(k, s))) return list;
   const L = [...list.filter(k => !follows(s, k)), s].sort((x,y) => (y.savedAt||0)-(x.savedAt||0));
-  while (L.length > max) L.splice(L.reduce((m,k,i) => k !== s && (L[m] === s || progressOf(k) <= progressOf(L[m])) ? i : m, 0), 1); // jamais celle qu’on met de côté à l’instant
+  const only = k => !L.some(o => o!==k && same(o,k)) ? 1 : 0; // seule copie d'une partie : elle part en dernier
+  while (L.length > max) L.splice(L.reduce((m,k,i) => k !== s && (L[m] === s || only(k) < only(L[m]) || only(k)===only(L[m]) && progressOf(k) <= progressOf(L[m])) ? i : m, 0), 1); // jamais celle qu’on met de côté à l’instant
   return L;
 }
 
@@ -60,7 +70,7 @@ export class SaveStore {
         const snap = await bound(this.doc.get(), 12000);
         if (snap.metadata?.fromCache && (!snap.exists || n < 3)) throw new Error('cache');
         const d = snap.exists ? snap.data() : null, s = d?.json ? parse(d.json) : null;
-        if (d?.json && !s) { const k = await bound(this.keptDoc.get(), 12000); await bound(this.keptDoc.set({ unread:d.json, list:k.exists && k.data()?.list || '[]', savedAt:Date.now() }), 12000); } // illisible ici : on la met de côté avant de pouvoir écrire, sans toucher aux parties déjà gardées
+        if (d?.json && !s) { const k = await bound(this.keptDoc.get(), 12000); await bound(this.keptDoc.set({ unread:d.json, list:k.exists && k.data()?.list || '[]', gone:k.exists && k.data()?.gone || '[]', savedAt:Date.now() }), 12000); } // illisible ici : on la met de côté avant de pouvoir écrire, sans toucher aux parties déjà gardées
         this.seen = d?.savedAt || 0; this.canWrite = true; if (s) this.lost = false; this.set('cloud'); this.pullKept(); this.watch(); return s;
       } catch { await pause(n < 3 ? 2500 : 20000); }
     }
@@ -80,11 +90,16 @@ export class SaveStore {
   // Si le navigateur la refuse, rien ne sera écrit par-dessus l'original (frozen).
   original(json) { const a = read(ORIG), L = Array.isArray(a) ? a : []; const ok = L.includes(json) || write(ORIG, L.length < 3 ? [...L, json] : [L[0], L[2], json]); this.frozen ||= !ok; return ok; }
   // Parties gardées de côté
-  kept() { const L = read(KEPT); return Array.isArray(L) ? L.filter(valid) : []; }
+  kept() { const L = read(KEPT); return Array.isArray(L) ? this.left(L.filter(valid)) : []; }
+  // Parties supprimées par le joueur : on retient lesquelles, sinon la copie d'un autre appareil les ferait revenir. Rejouée depuis ailleurs, une partie revient
+  gone() { const L = read(GONE); return Array.isArray(L) ? L : []; }
+  left(L) { const G = this.gone(); return !G.length ? L : L.filter(k => !G.some(t => t.s===k.savedAt || t.g && t.g===k.gid && k.savedAt <= t.at)); }
+  // Supprime une partie gardée (jamais celle en cours). Partie créée par le joueur : toutes ses copies ; plus ancienne : elle et ce dont elle est la suite
+  drop(k) { const L = this.kept(), out = L.filter(x => x.savedAt===k.savedAt || (born(k) ? x.gid===k.gid : follows(k,x))); if (!out.length) return true; const at = Date.now(); if (!write(GONE, [...this.gone(), ...out.map(x => ({ g:born(x) ? x.gid : '', s:x.savedAt, at }))].slice(-60))) return false; write(KEPT, L.filter(x => !out.includes(x))); this.pushKept(); return true; }
   // rend false si le navigateur a refusé de la ranger : l’appelant ne doit alors rien remplacer
   keep(s) { if (!begun(s)) return true; const a = this.kept(), b = keep(a, JSON.parse(JSON.stringify(s))); if (b === a) return true; const ok = write(KEPT, b); this.pushKept(); return ok; }
-  async pushKept() { if (!this.canWrite || !this.keptDoc) return; try { const L = await this.pullKept(); if (!L) return; /* liste du compte pas lue : écrire effacerait celles d’un autre appareil */ await bound(this.keptDoc.set({ list:JSON.stringify(L), savedAt:Date.now(), ...(this.unread?{ unread:this.unread }:{}) }), 12000); } catch {} }
-  async pullKept() { try { const s = await bound(this.keptDoc.get(), 12000), d = s.exists ? s.data() : null; this.unread = d?.unread; const L = JSON.parse(d?.list||'[]').filter(valid); const all = L.reduce((a,k) => keep(a,k), this.kept()); write(KEPT, all); this.onStatus(this.status); return all; /* la liste réunie, même si ce navigateur n’a pas pu la ranger */ } catch { return null; } }
+  async pushKept() { if (!this.canWrite || !this.keptDoc) return; try { const L = await this.pullKept(); if (!L) return; /* liste du compte pas lue : écrire effacerait celles d’un autre appareil */ await bound(this.keptDoc.set({ list:JSON.stringify(L), gone:JSON.stringify(this.gone()), savedAt:Date.now(), ...(this.unread?{ unread:this.unread }:{}) }), 12000); } catch {} }
+  async pullKept() { try { const s = await bound(this.keptDoc.get(), 12000), d = s.exists ? s.data() : null; this.unread = d?.unread; const G = this.gone(), plus = JSON.parse(d?.gone||'[]').filter(t => t && !G.some(x => x.s===t.s && x.g===t.g)); if (plus.length) write(GONE, [...G,...plus].slice(-60)); const L = this.left(JSON.parse(d?.list||'[]').filter(valid)); const all = L.reduce((a,k) => keep(a,k), this.kept()); write(KEPT, all); this.onStatus(this.status); return all; /* la liste réunie, même si ce navigateur n’a pas pu la ranger */ } catch { return null; } }
   save(state) {
     if (this.frozen) { this.safe = false; return; }
     // un autre onglet a pu avancer dans une autre partie : on la garde avant de passer dessus
