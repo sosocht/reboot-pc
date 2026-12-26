@@ -15,8 +15,10 @@ export async function loadAssets(maxAniso, onStep) {
 // Une personne : son corps et ses textures. Manquante, elle n'empêche pas d'ouvrir le magasin : elle prend le corps de base
 const asked = {}, arrived = new Set();
 // Le corps de base « m04 » : sa forme est déjà là, ses images (1 Mo) arrivent derrière l'écran titre. Tant qu'il n'est pas là, personne ne l'est.
-const base = () => asked.m04 ??= (async () => { try { Object.assign(IMG,(await pack('corps')).default); const avant = pending; pending = []; for (const f of vides.splice(0)) f(); const siennes = pending; pending = avant; await Promise.all(siennes); arrived.add('m04'); } catch (e) { console.warn('corps', e); delete asked.m04; await new Promise(f => setTimeout(f,2000)); return base(); } })();
-const vides = [];
+const base = () => asked.m04 ??= (async () => { try { Object.assign(IMG,(await pack('corps')).default); const avant = pending; pending = []; for (const f of vides.splice(0)) f(); const siennes = pending; pending = avant; await Promise.all(siennes); arrived.add('m04'); } catch (e) { console.warn('corps', e); if (++rates < 5) { delete asked.m04; await new Promise(f => setTimeout(f,1500)); return base(); }
+  // vraiment introuvable (réseau coupé en plein premier lancement) : des vêtements unis, mais on joue ; les vraies images reviennent au prochain lancement
+  const c = document.createElement('canvas'); c.width = c.height = 640; const x = c.getContext('2d'); x.fillStyle = '#8a7466'; x.fillRect(0,0,640,640); for (const n of ['body_color','head_color','opacity_color']) for (const t of byName.get('mod/av_'+n) || []) { t.image = c; t.needsUpdate = true; } arrived.add('m04'); } })();
+const vides = []; let rates = 0;
 export const here = k => arrived.has('m04') && (!k || !PEOPLE.includes(k) || arrived.has(k));
 export const person = k => here(k) ? Promise.resolve() : !PEOPLE.includes(k) ? base() : asked[k] ??= Promise.all([base(),celui(k)]);
 const celui = async k => {

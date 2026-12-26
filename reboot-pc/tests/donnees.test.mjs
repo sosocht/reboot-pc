@@ -77,6 +77,13 @@ test('huit très grandes parties gardées : la liste du compte tient dans un doc
   assert.ok(bytes({ list:JSON.stringify(L) }) > 256*1024); const F = fit(L); assert.ok(bytes({ list:JSON.stringify(F) }) <= DOC_MAX); assert.ok(F.length >= 3); assert.ok(F.some(k => k.gid==='n8'), 'la plus avancée reste');
   wipe(); mem['reboot-pc.save.kept'] = JSON.stringify(L); const [a] = await open(); await a.pushKept(); assert.ok(base[K], 'acceptée par la base'); assert.equal(JSON.parse(mem['reboot-pc.save.kept']).length, 8, 'la copie d’ici garde tout');
 });
+test('nouvel appareil, compte illisible et liste pleine : aucune partie gardée ne disparaît', async () => {
+  wipe(); const L = [...Array(7)].map((_,i) => { const s = real(); s.gid = 'n'+i; s.day = 5+i; s.savedAt = 1000+i; s.gros = 'x'.repeat(20000); return s; }); base[K] = { list:JSON.stringify(L), gone:'[]', savedAt:1 }; base[P] = { json:JSON.stringify({ v:9, x:'y'.repeat(110000) }), savedAt:5 };
+  const [a] = await open(); stop(a); await tick(20); const ici = new Set(a.kept().map(k => k.gid)); for (const k of L) assert.ok(ici.has(k.gid), k.gid+' perdue'); assert.ok(base[K].unread.startsWith('{"v":9'));
+});
+test('liste du compte abîmée : recopiée telle quelle, jamais vidée', async () => {
+  wipe(); base[K] = { list:'[{"coupée":', gone:'[]', savedAt:1 }; base[P] = { json:'{"v":9}', savedAt:5 }; const [a] = await open(); stop(a); await tick(20); assert.equal(base[K].list,'[{"coupée":');
+});
 test('le compte contient quelque chose d’illisible écrit pendant qu’on joue : mis de côté avant d’écrire', async () => {
   wipe(); account(real()); const [a,s] = await open(); base[P] = { json:'{"autre":1}', savedAt:99, dev:'autre' }; s.money++; a.save(s); await a.push(); await tick(); stop(a);
   assert.equal(base[K].unread, '{"autre":1}'); assert.equal(JSON.parse(base[P].json).money, s.money);
@@ -102,7 +109,7 @@ function appli({ saved, guard, delay = 0, forbidden = false }) {
   class Storage { setItem(k,v) { this.m[k] = String(v); } removeItem(k) { delete this.m[k]; } }
   const L = Object.assign(new Storage(), { m:{ ...saved } }), session = Object.assign(new Storage(), { m:{} }); L.getItem = k => L.m[k] ?? null; L.key = i => Object.keys(L.m)[i]; Object.defineProperty(L,'length',{ get:() => Object.keys(L.m).length });
   const db = { partie:guard }, later = f => setTimeout(f,0);
-  const store = { get:() => { const q = {}; later(() => { q.result = db.partie; q.onsuccess?.(); }); return q; }, put:v => { db.partie = v; } };
+  const store = { get:k => { const q = {}; later(() => { q.result = db[k]; q.onsuccess?.(); }); return q; }, put:(v,k) => { db[k] = v; } };
   const base = { transaction:() => { const t = { objectStore:() => store }; setTimeout(() => t.oncomplete?.(),10); return t; }, createObjectStore() {} };
   const indexedDB = { open:() => { const q = {}; setTimeout(() => { q.result = base; q.onsuccess?.(); }, delay); return q; } };
   const env = { Storage, indexedDB, document:{ addEventListener() {} }, addEventListener() {}, setInterval() {}, window:{}, carnet() {},
@@ -114,6 +121,10 @@ function appli({ saved, guard, delay = 0, forbidden = false }) {
 const guard = { n:500, data:{ 'reboot-pc.save':'{"money":9999}' } };
 test('site : une garde trop lente au lancement n’est jamais écrasée par une partie neuve', async () => {
   const a = appli({ saved:{}, guard:copy(guard), delay:60 }); const { garder } = await a.run; a.L.setItem('reboot-pc.save','{"money":1}'); await tick(150); await garder(); assert.equal(a.db.partie.data['reboot-pc.save'], '{"money":9999}');
+});
+test('site : garde plus avancée mais illisible au lancement : la session jouée n’est pas remplacée ensuite, et l’ancienne est mise de côté', async () => {
+  const a = appli({ saved:{ 'reboot-pc.save':'{"money":990}', 'reboot-app.n':'490' }, guard:copy(guard), delay:60 }); const { garder } = await a.run; a.L.setItem('reboot-pc.save','{"money":1200}'); await tick(150); await garder(); await tick(30);
+  assert.equal(a.db.partie.data['reboot-pc.save'],'{"money":1200}'); assert.equal(a.db.avant.data['reboot-pc.save'],'{"money":9999}'); assert.ok(+a.L.m['reboot-app.n'] >= a.db.partie.n,'au prochain lancement, rien ne revient en arrière');
 });
 test('site : mémoire vidée, la partie est rendue ; la garde lue, elle suit ensuite le jeu', async () => {
   const a = appli({ saved:{}, guard:copy(guard) }); const { garder } = await a.run; assert.equal(a.L.m['reboot-pc.save'], '{"money":9999}'); a.L.setItem('reboot-pc.save','{"money":5}'); await garder(); assert.equal(a.db.partie.data['reboot-pc.save'], '{"money":5}'); assert.ok(a.db.partie.n > 500);

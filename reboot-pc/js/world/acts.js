@@ -272,7 +272,7 @@ export const Acts = {
   forget() { const s = this.state; if (this.gesteDe===s) return; this.gesteDe = s; this.fusing = this.cadre = false; this.stocking = this.keepAsk = null; const p = this.player; p.posed = p.cine = false; p.nez = null; p.avatar.spare = null; },
   // ---------- Toucher la scène : le rond blanc, ou l'objet lui-même, vaut le bouton (main.js : on.click)
   tapScene(e) {
-    const x = e.clientX, y = e.clientY; if (this.mode!=='world' || this.lock) return;
+    const x = e.clientX, y = e.clientY; if (this.mode!=='world' || this.lock || this.cadre || this.fusing) return;
     const p = this.player.pos; let best = null, bd = Math.max(44,this.h*.13); // au moins la taille d'un doigt
     for (const a of this.actions()) { if (a.low && a.label!==this.near?.label) continue; /* un meuble ne part pas sur un toucher perdu */ if (Math.hypot(a.pos.x-p.x,a.pos.z-p.z) > a.r || this.placer.cloison(p.x,p.z,a.pos.x,a.pos.z)) continue; const q = this.project(a.pos); if (!q.ok) continue; const d = Math.hypot(q.x-x,q.y-y); if (d < bd) { bd = d; best = a; } }
     if (best) { this.near = best; this.act(); }

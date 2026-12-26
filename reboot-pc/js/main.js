@@ -211,10 +211,10 @@ class Game {
   }
   // La face imprimée d'un carton demande la photo 3D de la pièce : jamais avant le titre, puis une à la fois (2 s d'image figée au démarrage)
   async cartons() {
-    if (this.imprime) return; this.imprime = true; let o;
-    while ((o = this.packed.find(o => !this.arts[o.id]))) {
+    if (this.imprime) return; this.imprime = true; await photos(); let o; const rate = new Set();
+    while ((o = this.packed.find(o => !this.arts[o.id] && !rate.has(o.id)))) {
       const { id } = o, [w,h] = this.packs[CATALOG[id].slot]; await new Promise(f => setTimeout(f,30));
-      try { let pic; await this.photo(() => { pic = this.pics[id]; }); await pic?.decode?.(); this.arts[id] = boxArt(id,w*1000,h*1000,pic); } catch (e) { console.warn(e); this.arts[id] = o.m.material[0]; }
+      try { let pic; await this.photo(() => { pic = this.pics[id]; }); await pic?.decode?.(); this.arts[id] = boxArt(id,w*1000,h*1000,pic); } catch (e) { console.warn(e); rate.add(id); continue; }
       for (const x of this.packed) if (x.id===id) x.m.material[1] = this.arts[id]; this.stillT = undefined;
     }
     this.imprime = false;

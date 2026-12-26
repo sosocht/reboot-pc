@@ -84,7 +84,9 @@ export class SaveStore {
       } catch { await pause(n < 3 ? 2500 : Math.min(20000*2**Math.min(n-3,3), 120000)); }
     }
   }
-  async setAside(json) { const k = await bound(this.keptDoc.get(), 12000), d = k.exists && k.data() || {}, rest = { unread:json, gone:d.gone || '[]', savedAt:Date.now() }; let L = []; try { L = JSON.parse(d.list || '[]'); } catch {} await bound(this.keptDoc.set({ ...rest, list:JSON.stringify(fit(L, rest)) }), 12000); this.unread = json; }
+  async setAside(json) { const k = await bound(this.keptDoc.get(), 12000), d = k.exists && k.data() || {}, rest = { unread:json, gone:d.gone || '[]', savedAt:Date.now() }; let list = d.list || '[]', L = null; try { L = JSON.parse(list); } catch {} // liste illisible : recopiée telle quelle
+    if (Array.isArray(L)) { const M = fit(L, rest); if (M.length < L.length && !write(KEPT, this.left(L.filter(valid)).reduce((a,k) => keep(a,k), this.kept()))) throw new Error('pas de place'); /* ce qui ne tient plus sur le compte est d'abord rangé ici */ list = JSON.stringify(M); }
+    await bound(this.keptDoc.set({ ...rest, list }), 12000); this.unread = json; }
   // Suit le compte en direct : ce qu'un autre appareil enregistre arrive ici
   watch() { if (this.off || typeof this.doc.onSnapshot !== 'function') return; try { this.off = this.doc.onSnapshot(s => { if (s.exists && !s.metadata?.fromCache && !s.metadata?.hasPendingWrites) this.arrive(s.data()); }, () => { this.off = null; }); } catch { this.off = null; } }
   // Au retour sur la page : une veille ou une coupure a pu faire manquer la suite
