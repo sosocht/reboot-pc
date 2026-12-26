@@ -25,7 +25,7 @@ export class Input {
     addEventListener('click', e => { if (e.detail) e.target.closest?.('#hud button,#bench button,#placeBar button')?.blur(); });
     const release = () => { this.keys.clear(); this.on.keyup?.('*'); };
     addEventListener('keyup', e => { this.keys.delete(e.code); this.on.keyup?.(e.code); if (e.key === 'Meta') release(); }); // Mac : une touche relâchée pendant Cmd n'envoie rien
-    addEventListener('blur', () => { release(); this.pts.clear(); });
+    const lacher = () => { release(); this.pts.clear(); }; addEventListener('blur', lacher); document.addEventListener('visibilitychange', () => { if (document.hidden) lacher(); }); // téléphone : un appel ou un balayage vers l'accueil ne dit pas toujours que le doigt est parti
     document.addEventListener('pointerlockchange', () => { const was = this.locked, got = document.pointerLockElement === canvas; this.locked = got && this.wants; if (got && !this.wants) document.exitPointerLock(); /* capture demandée avant qu'une fenêtre s'ouvre, accordée après : on la rend */ if (was && !this.locked) this.on.unlock?.(); });
     document.addEventListener('mousemove', e => { if (this.locked) { this.dx += Math.max(-150, Math.min(150, e.movementX)); this.dy += Math.max(-150, Math.min(150, e.movementY)); } });
     canvas.addEventListener('pointerdown', e => {
@@ -69,7 +69,8 @@ export class Input {
     let id = null; const set = e => { const r = el.getBoundingClientRect(), R = r.width/2; let x = (e.clientX - r.left - R)/R, y = (e.clientY - r.top - R)/R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } this.move.x = Math.abs(x) < .12 ? 0 : x; this.move.y = Math.abs(y) < .12 ? 0 : -y; knob.style.transform = `translate(${x*R*.6}px,${y*R*.6}px)`; };
     el.addEventListener('pointerdown', e => { id = e.pointerId; el.setPointerCapture(id); set(e); });
     el.addEventListener('pointermove', e => { if (e.pointerId === id) set(e); });
-    const up = e => { if (e.pointerId !== id) return; id = null; this.move.x = this.move.y = 0; knob.style.transform = ''; };
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    const zero = () => { id = null; this.move.x = this.move.y = 0; knob.style.transform = ''; }, up = e => { if (e.pointerId === id) zero(); };
+    // manche caché par une fenêtre ou page passée derrière, doigt encore posé : le personnage marchait tout seul au retour
+    for (const t of ['pointerup','pointercancel','lostpointercapture']) el.addEventListener(t, up); addEventListener('blur', zero); document.addEventListener('visibilitychange', () => { if (document.hidden) zero(); });
   }
 }
