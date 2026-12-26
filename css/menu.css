@@ -1,0 +1,72 @@
+/* Titre, pause, chargement, confirmation */
+#menu{position:fixed;inset:0;z-index:7;display:flex;align-items:center;padding:1.2rem;touch-action:pan-y}
+#menu.title{justify-content:flex-start;padding-left:clamp(1rem,4vw,6rem);--voile:linear-gradient(90deg,rgba(8,10,16,.6),rgba(8,10,16,.2) 45%,transparent 70%)}
+#menu.pause{justify-content:center;--voile:rgba(8,10,16,.42)}
+/* Fermeture en fondu. Le voile est à part : un parent transparent couperait le flou du verre */
+#menu::before{content:"";position:absolute;inset:0;background:var(--voile);transition:opacity .22s}
+#menu{transition:display .22s allow-discrete}#menu .panel{transition:opacity .18s ease-out,translate .18s ease-out}
+#menu[hidden]{pointer-events:none}#menu[hidden]::before,#menu[hidden] .panel{opacity:0}#menu[hidden] .panel{translate:0 .5rem}
+#menu .panel{position:relative;width:min(24rem,100%);max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:1.8rem 1.6rem 1.1rem;display:flex;flex-direction:column;animation:pop var(--slow) var(--in)}
+#menu .panel>*{flex:none}
+#bCloseMenu{position:absolute;top:.9rem;right:.9rem}
+
+/* Le nom : deux lignes serrées, le bouton d'allumage à côté de PC */
+#menu h1,#loading h1{font-size:min(5.4rem,13vh);font-weight:700;line-height:.84;letter-spacing:-.065em;margin-left:-.04em}
+#menu h1::after,#loading h1::after{content:"";display:inline-block;width:.6em;height:.6em;margin-left:.2em;vertical-align:-.0em;background:var(--act);-webkit-mask:var(--power) center/contain no-repeat;mask:var(--power) center/contain no-repeat}
+#menu,#loading{--power:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M12 2.4v9'/%3E%3Cpath d='M6.6 5.6a9 9 0 1 0 10.8 0'/%3E%3C/svg%3E")}
+#menu .lead{margin-top:.9rem;font-size:1.05rem;line-height:1.4;color:var(--ink2);text-wrap:balance}
+#bPlay{margin-top:1.3rem;width:100%;min-height:3.7rem;font-size:1.25rem}
+#bPlay::before{content:"";width:.8em;height:.9em;background:currentColor;clip-path:polygon(8% 0,100% 50%,8% 100%)}
+#mSkin,#mView,#bKept{margin-top:.55rem}
+#menu .panel{display:grid;grid-template-columns:1fr 1fr;column-gap:.55rem;align-content:start}
+#menu .panel>*{grid-column:1/-1}
+#menu .panel>#bCloseMenu{grid-column:auto} /* sinon la croix flotte loin du coin */
+#menu .panel>#mSkin{grid-column:1}#menu .panel>#mView{grid-column:2}
+#mSkin,#mView,#bKept{padding-inline:.6rem;font-size:.95rem}
+/* Mes parties : trois lignes, la partie en cours en bleu, les places libres en pointillé */
+#slots{margin-top:1rem}#slots h2{font-size:.94rem;font-weight:560;letter-spacing:0;color:var(--ink2)}
+#slotList{display:flex;flex-direction:column;gap:.35rem;margin-top:.45rem}
+.slot{display:flex;align-items:center;border-radius:var(--r1);background:var(--well)}.slot:not(.free):hover{background:var(--well2)}
+#slots .slot button{background:none;box-shadow:none}
+.slot .go{flex:1;justify-content:flex-start;gap:.6rem;min-height:2.6rem;padding:0 .85rem;border-radius:var(--r1);font-size:.95rem;font-weight:520;white-space:nowrap;scale:none}
+.slot .go b{font-weight:640}.slot .go span{color:var(--ink2);overflow:hidden;text-overflow:ellipsis}.slot .go i{margin-left:auto;font-style:normal;font-size:.84rem;font-weight:600;color:var(--act)}
+.slot.cur{background:var(--act-soft);box-shadow:inset 0 0 0 1.5px var(--act)}
+#slots .slot .x{width:2.6rem;min-height:2.6rem;border-radius:var(--r1);color:var(--ink3)}#slots .slot .x:hover{color:var(--bad)}.slot .x::before,.slot .x::after{width:.85rem}
+.slot.free{background:none;outline:1.5px dashed rgba(255,255,255,.2);outline-offset:-1.5px}.slot.free .go{justify-content:center;color:var(--ink2)}.slot.free .go:hover:not(:disabled){background:var(--well);color:var(--ink)}
+#slotsFull{margin-top:.5rem;font-size:.86rem;line-height:1.4;color:var(--ink3)}
+#menu .set{margin-top:.8rem;padding:.6rem .7rem .6rem 1rem;display:grid;grid-template-columns:auto 1fr;gap:.25rem 1rem;align-items:center;font-size:.94rem;font-weight:540}
+.set label{color:var(--ink2);white-space:nowrap}
+.set select{width:100%;min-height:2.6rem;padding:0 1.9rem 0 .85rem;background-position:right .75rem center}
+.set input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--act) var(--v),rgba(255,255,255,.2) var(--v))}
+.set input[type=range]{height:2.6rem;margin:0 .1rem;width:calc(100% - .5rem)}
+#saveInfo{margin-top:.75rem;font-size:.86rem;color:var(--ink3);text-align:center}
+#menu .credits{justify-self:stretch;text-align:center;font-size:.86rem;color:var(--ink3)}
+#menu summary{cursor:pointer;min-height:2.5rem;line-height:2.5rem;list-style:none;width:max-content;margin-inline:auto;padding:0 .9rem;border-radius:var(--pill)}
+#menu summary::-webkit-details-marker{display:none}
+#menu summary:hover{color:var(--ink);background:var(--well)}
+#menu details p{margin:.3rem 0 .6rem;line-height:1.45}
+#menu pre{margin:0;max-height:30vh;overflow:auto;white-space:pre-wrap;text-align:left;font:450 .84rem/1.45 var(--font);user-select:text;-webkit-user-select:text}
+
+/* Pause : plus compacte, le titre tient sur une ligne */
+#menu.pause .panel{width:min(22rem,100%)}
+#menu.pause h1{font-size:2.3rem;text-align:center;letter-spacing:-.05em;white-space:nowrap;margin-top:.2rem}
+#menu.pause h1 br,#menu.pause .lead{display:none}
+#menu.pause #bPlay{margin-top:1.2rem}
+/* Croix visible : le titre se cale à gauche pour ne pas la toucher */
+#menu.pause #bCloseMenu:not([hidden])~h1{text-align:left;line-height:1.2;margin-top:-.4rem}
+
+/* Chargement */
+#loading{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2rem;padding:1.5rem;text-align:center;background:#0d1016;transition:opacity .6s}
+#loading.gone{opacity:0;pointer-events:none}
+#loading h1{font-size:4.6rem}
+#loading .bar{width:min(18rem,70vw);height:.3rem}
+#loading .bar>*{width:0;background:var(--ink)}
+#loadMsg{margin-top:-.8rem;max-width:32rem;color:var(--ink2);font-size:.95rem}
+
+/* Confirmation */
+#confirm{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:1rem;background:rgba(8,10,16,.5)}
+#confirm>div{position:relative;width:min(27rem,100%);padding:1.5rem 1.5rem 1.3rem}
+#confText{font-size:1.25rem;font-weight:620;letter-spacing:-.02em;line-height:1.3;padding-right:2.9rem;min-height:2.75rem;text-wrap:balance}
+#confX{position:absolute;top:.9rem;right:.9rem}
+#confirm .row{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.3rem}
+#confirm .row button{flex:1 1 auto}

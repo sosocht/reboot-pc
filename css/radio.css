@@ -1,0 +1,38 @@
+/* La radio : un petit poste de verre. Le cadran ambré est sa seule touche de caractère */
+#radio{position:fixed;inset:0;z-index:5;display:grid;place-items:center end /* sur le côté : on voit le poste, son aiguille et ses boutons */;padding:1rem;background:rgba(6,9,16,.1)}
+#radio .rad{width:min(26rem,100%);max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:1rem;display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem}
+#radio header{display:flex;justify-content:space-between;align-items:center;padding-left:.4rem}
+#radio h2{font-size:1.45rem}
+/* Cadran */
+#radio .radDial{position:relative;height:4rem;border-radius:var(--r2);background:#2b2519;color:#a8987a;box-shadow:inset 0 .15rem .7rem rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,210,140,.14);overflow:hidden;transition:background var(--slow),color var(--slow)}
+#radio.on .radDial{background:radial-gradient(120% 160% at 50% 0,#ffe7ab,#f0b24a 75%,#d99a35);color:#3a2604;box-shadow:inset 0 .1rem .5rem rgba(120,70,0,.35),0 0 1.6rem rgba(255,184,70,.22)}
+#radio .radDial::after{content:"";position:absolute;left:6%;right:6%;top:2.3rem;height:.6rem;background:repeating-linear-gradient(90deg,currentColor 0 1.5px,transparent 1.5px 5%);opacity:.55}
+#radio .radDial span,#radio .radDial b,#radio .radDial i{position:absolute;translate:-50% 0}
+#radio .radDial span{top:.6rem;font-size:.92rem;font-weight:620;line-height:1}
+#radio .radDial b{top:3.25rem;width:.38rem;height:.38rem;border-radius:50%;background:currentColor}
+#radio .radDial i{top:0;bottom:0;width:.16rem;background:#c4321a;box-shadow:0 0 .5rem rgba(196,50,26,.8);transition:left .5s var(--in)}
+#radio .radNow{margin:0;min-height:1.42em;padding:0 .4rem;text-align:center;font-weight:560;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink2)}
+#radio.on .radNow{color:var(--ink)}
+/* Stations */
+#radio .radList{display:grid;gap:.4rem}
+#radio .radList button{width:100%;min-height:3.9rem;display:grid;grid-template-columns:3.4rem minmax(0,1fr) 1.2rem;gap:.8rem;align-items:center;padding:.55rem .9rem;border-radius:var(--r2);background:var(--well);box-shadow:none;text-align:left}
+#radio .radList button:hover{background:var(--lift)}
+#radio .radList button.sel{background:var(--well2)}
+#radio .radList button[aria-pressed=true]{background:var(--act-soft);box-shadow:inset 0 0 0 1.5px var(--act);color:var(--ink)}
+#radio .radList button:active{scale:.98}
+#radio .radFreq{font-size:1.25rem;font-weight:640;letter-spacing:-.03em}
+#radio .radTxt b{display:block;font-weight:620}
+#radio .radTxt em{display:block;margin-top:.1rem;font-style:normal;font-weight:450;font-size:.85rem;line-height:1.3;color:var(--ink2)}
+#radio .radEq{display:flex;gap:.18rem;align-items:flex-end;height:1.1rem;visibility:hidden}#radio .radEq i{width:.26rem;height:100%;border-radius:1rem;background:var(--act);transform-origin:bottom;animation:radEq .9s ease-in-out infinite}
+#radio .radEq i:nth-child(2){animation-delay:-.6s}#radio .radEq i:nth-child(3){animation-delay:-.3s}
+#radio.on .sel .radEq{visibility:visible}
+@keyframes radEq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+/* Marche et volume */
+#radio footer{display:flex;gap:1.1rem;align-items:center}
+#radio .radPow{flex:none;min-width:8rem;min-height:3.2rem}
+#radio .radVol{flex:1;display:flex;align-items:center;gap:.8rem;font-size:.92rem;color:var(--ink2)}
+#radio .radVol input{flex:1}
+#radio .radVol input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--act) var(--v,60%),rgba(255,255,255,.2) var(--v,60%))}
+#radio .radVol input::-moz-range-progress{height:.42rem;border-radius:1rem;background:var(--act)}
+@media(max-height:36rem){#radio .radTxt em{display:none}#radio .radList button{min-height:2.75rem;padding-block:.3rem}#radio .radDial{height:3.6rem}}
+@media(prefers-reduced-motion:reduce){#radio .radEq i{animation:none}}

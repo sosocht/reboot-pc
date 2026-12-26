@@ -1,0 +1,79 @@
+/* REBOOT — verre fumé posé sur le magasin. Tout est en rem : la taille suit l'écran, du portable 14" à l'écran 32". */
+:root{
+  color-scheme:dark;
+  /* texte */
+  --ink:#f6f8fc; --ink2:rgba(230,237,250,.74); --ink3:rgba(230,237,250,.54);
+  /* verre : panneau, creux (champs, listes), relief (boutons) */
+  --glass:linear-gradient(168deg,rgba(52,60,78,.62),rgba(20,24,33,.74) 46%,rgba(16,19,27,.8));
+  --well:rgba(255,255,255,.055); --well2:rgba(255,255,255,.1); --lift:rgba(255,255,255,.13); --lift2:rgba(255,255,255,.22); --line:rgba(255,255,255,.1);
+  --edge:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(255,255,255,.05),inset 0 0 0 1px rgba(255,255,255,.1);
+  --drop:0 1.4rem 3.6rem rgba(4,7,14,.5),0 .2rem .7rem rgba(4,7,14,.3); --drop2:0 .5rem 1.4rem rgba(4,7,14,.38);
+  --blur:blur(1.7rem) saturate(1.7) brightness(1.04);
+  /* une seule couleur d'action, trois couleurs d'état */
+  --act:#7db4ff; --act-soft:rgba(125,180,255,.2); --ok:#57e2a4; --ok-soft:rgba(87,226,164,.16); --warn:#ffc861; --warn-soft:rgba(255,200,97,.16); --bad:#ff8475; --bad-soft:rgba(255,132,117,.17);
+  /* formes, espaces, mouvement */
+  --r1:.7rem; --r2:1.05rem; --r3:1.6rem; --pill:99rem;
+  --in:cubic-bezier(.16,1,.3,1); --spring:cubic-bezier(.3,1.5,.5,1); --quick:.16s; --slow:.42s;
+  --font:Geist,"SF Pro Text",system-ui,"Segoe UI",sans-serif;
+}
+html{font-size:clamp(14.5px,min(10.4px + .42vw,6px + 1.12vh + .12vw),27px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1016;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+body{font:450 1rem/1.42 var(--font);font-feature-settings:"tnum","ss01";-webkit-font-smoothing:antialiased;letter-spacing:-.006em}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+h1,h2,h3,h4,p,dl,dd,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+h1,h2,h3,h4{font-weight:620;letter-spacing:-.024em;line-height:1.12;text-wrap:balance}
+h2{font-size:1.7rem}h3{font-size:1.2rem}h4{font-size:1rem}
+input,select,button{font:inherit;color:inherit;letter-spacing:inherit}
+
+/* ---------- Verre */
+.glass{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--edge),var(--drop);border-radius:var(--r3);color:var(--ink)}
+.glass.s{border-radius:var(--r2);box-shadow:var(--edge),var(--drop2)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:#1a1f2a}}
+/* Un panneau arrive en montant légèrement, comme posé à la main */
+.glass.pop{animation:pop var(--slow) var(--in)}@keyframes pop{from{opacity:0;translate:0 1.1rem;scale:.975}}
+/* et repart en fondu court ; dès la fermeture il ne prend plus aucun clic */
+:is(#talk,#result).glass{transition:opacity .16s ease-out,translate .16s ease-out,display .16s allow-discrete}
+:is(#talk,#result).glass[hidden]{opacity:0;translate:0 .5rem;pointer-events:none}
+
+/* ---------- Boutons. Une seule action principale (blanche) par panneau */
+button,.btn,select{min-height:2.75rem;padding:0 1.15rem;border:0;border-radius:var(--pill);background:var(--lift);color:var(--ink);font-weight:560;line-height:1.15;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.05);transition:background var(--quick),color var(--quick),opacity var(--quick),box-shadow var(--quick),scale .28s var(--spring)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:.55rem}
+button:hover:not(:disabled){background:var(--lift2)}
+button:active:not(:disabled){scale:.955;transition-duration:.05s}
+button.main{background:#fff;color:#10141d;font-weight:620;box-shadow:0 .35rem 1.1rem rgba(6,12,28,.34),inset 0 -1px 0 rgba(20,40,80,.14)}
+button.main:hover:not(:disabled){background:#dfeaff}
+button.big{min-height:3.5rem;padding:0 2rem;font-size:1.18rem}
+button.danger{background:var(--bad);color:#2a0a05}button.danger:hover:not(:disabled){background:#ff9d8d}/* survolé, il devenait gris avec un texte brun illisible */
+button:disabled{opacity:.36;cursor:default}
+button[aria-pressed=true],button.on{background:var(--act-soft);color:#d8e8ff;box-shadow:inset 0 0 0 1.5px var(--act)}
+:focus{outline:none}:focus-visible{outline:.17rem solid var(--act);outline-offset:.17rem}
+/* Croix de fermeture : toujours en haut à droite */
+button.x{flex:none;width:2.75rem;min-height:2.75rem;padding:0;position:relative;font-size:0}
+button.x::before,button.x::after{content:"";position:absolute;left:50%;top:50%;width:1.05rem;height:.13rem;border-radius:1rem;background:currentColor;translate:-50% -50%;rotate:45deg}button.x::after{rotate:-45deg}
+kbd{display:inline-grid;place-items:center;min-width:1.75rem;height:1.75rem;padding:0 .5rem;border-radius:.5rem;background:rgba(255,255,255,.92);color:#10141d;font:640 .86rem/1 var(--font)}
+
+/* ---------- Champs */
+select{appearance:none;padding-right:2.3rem;background:var(--lift) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23f6f8fc' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.8 6 6.2l4.5-4.4'/%3E%3C/svg%3E") right .95rem center/.72rem no-repeat}select option{background:#1a1f2a;color:var(--ink)}
+input[type=text],input[type=number]{min-height:2.75rem;padding:0 .95rem;border:0;border-radius:var(--r1);background:rgba(4,7,14,.42);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);user-select:text;-webkit-user-select:text;appearance:textfield;-moz-appearance:textfield}input::-webkit-inner-spin-button{display:none}
+input[type=range]{--v:50%;appearance:none;-webkit-appearance:none;width:100%;height:2.75rem;margin:0;background:none;cursor:pointer;touch-action:none}
+input[type=range]::-webkit-slider-runnable-track{height:.42rem;border-radius:1rem;background:rgba(255,255,255,.2)}input[type=range]::-moz-range-progress{height:.42rem;border-radius:1rem;background:var(--act)}input[type=range]::-moz-range-track{height:.42rem;border-radius:1rem;background:rgba(255,255,255,.2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:1.5rem;height:1.5rem;margin-top:-.54rem;border-radius:50%;background:#fff;box-shadow:0 .15rem .6rem rgba(0,0,0,.45);transition:scale .2s var(--spring)}input[type=range]:active::-webkit-slider-thumb{scale:1.15}input[type=range]::-moz-range-thumb{width:1.5rem;height:1.5rem;border:0;border-radius:50%;background:#fff}
+
+/* ---------- Petits éléments communs */
+/* Onglets et filtres : rangée de pastilles ; l'active est blanche */
+.chips{display:flex;flex-wrap:wrap;gap:.4rem}.chips button{min-height:2.5rem;padding:0 .95rem;background:var(--well);box-shadow:none;font-weight:520;color:var(--ink2)}.chips button:hover{background:var(--lift);color:var(--ink)}.chips button.on,.chips button[aria-pressed=true],.chips button[aria-current]{background:#fff;color:#10141d;box-shadow:none}
+/* Prix : le plus lisible de la ligne */
+.price{font-size:1.5rem;font-weight:640;letter-spacing:-.035em;line-height:1;white-space:nowrap}.price.xl{font-size:2.5rem}
+/* Compatibilité : pastille ronde (coche, !, croix) + quelques mots */
+.fit{display:inline-flex;align-items:center;gap:.45rem;padding:.28rem .7rem .28rem .34rem;border-radius:var(--pill);font-weight:560;font-size:.92rem;line-height:1.2;background:var(--ok-soft);color:var(--ok)}
+.fit::before{content:"";flex:none;width:1.2rem;height:1.2rem;border-radius:50%;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23102018' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6.4 5.1 8.5 9.1 3.9'/%3E%3C/svg%3E") center/.95rem no-repeat}
+.fit.warn{background:var(--warn-soft);color:var(--warn)}.fit.warn::before{background:var(--warn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23281c04' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 2.8v3.6M6 9.1v.1'/%3E%3C/svg%3E") center/.95rem no-repeat}
+.fit.bad{background:var(--bad-soft);color:var(--bad)}.fit.bad::before{background:var(--bad) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%232a0a05' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3.6 3.6l4.8 4.8M8.4 3.6 3.6 8.4'/%3E%3C/svg%3E") center/.95rem no-repeat}
+/* Creux : regroupe une ligne ou une vignette. Jamais de carte dans une carte */
+.well{background:var(--well);border-radius:var(--r2)}
+.bar{height:.36rem;border-radius:1rem;background:rgba(255,255,255,.16);overflow:hidden}.bar>*{display:block;height:100%;border-radius:1rem;background:var(--act);transition:width .6s var(--in)}
+.muted{color:var(--ink2)}.empty{color:var(--ink2);padding:1.4rem .3rem}
+.scroll{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

@@ -1,0 +1,32 @@
+// Accessoires vendus en rayon. rayon : le tri de la boutique ; box : largeur, hauteur, profondeur de la boîte (en mètres) ;
+// tone, keys, accent, glow, size : couleurs et tailles lues par le modèle (world/decor3d.js, world/gadgets.js).
+export const ACC = [['charge','Chargeurs'],['screen','Écrans'],['play','Claviers et souris'],['sound','Son et image'],['plus','Pratique']];
+export const GOODS = {
+  ecran_24:  { cat:'monitor', rayon:'screen', brand:'Azuro', name:'Écran 24 pouces', buy:109, sell:149, spec:['1080p','165 images/s'], lvl:1, box:[.6,.39,.13] },
+  ecran_27:  { cat:'monitor', rayon:'screen', brand:'Sumsang', name:'Écran 27 courbe', buy:229, sell:299, spec:['1440p','Courbé'], lvl:2, box:[.68,.43,.14] },
+  ecran_32:  { cat:'monitor', rayon:'screen', brand:'Azuro', name:'Écran 32 pouces 4K', buy:389, sell:499, spec:['4K','144 images/s'], lvl:3, size:[.715,.41], box:[.78,.5,.15] },
+  clavier_g: { cat:'keyboard', rayon:'play', brand:'Corsaro', name:'Clavier Éclat RGB', buy:59, sell:89, spec:['Mécanique','Lumineux'], lvl:1, keys:'#26282d', glow:1, box:[.44,.15,.06] },
+  clavier_b: { cat:'keyboard', rayon:'play', brand:'Kingstar', name:'Clavier Bureau', buy:15, sell:25, spec:['Silencieux'], lvl:1, box:[.44,.15,.06] },
+  clavier_z: { cat:'keyboard', rayon:'play', brand:'Rezor', name:'Clavier Griffe', buy:95, sell:145, spec:['Sans fil','Lumineux'], lvl:2, keys:'#e6e7ea', tone:'#dcdde0', glow:1, box:[.44,.15,.06] },
+  souris_g:  { cat:'mouse', rayon:'play', brand:'Corsaro', name:'Souris Plume', buy:29, sell:49, spec:['Légère','6 boutons'], lvl:1, box:[.13,.18,.08] },
+  souris_b:  { cat:'mouse', rayon:'play', brand:'Logitop', name:'Souris Zen', buy:12, sell:22, spec:['Sans fil','Silencieuse'], lvl:1, tone:'#8d949e', box:[.13,.18,.08] },
+  souris_z:  { cat:'mouse', rayon:'play', brand:'Rezor', name:'Souris Griffe Pro', buy:79, sell:119, spec:['Sans fil','60 grammes'], lvl:2, tone:'#e4e5e8', box:[.13,.18,.08] },
+  manette:   { cat:'gamepad', rayon:'play', brand:'Rezor', name:'Manette sans fil', buy:39, sell:59, spec:['PC et téléphone','20 h de jeu'], lvl:1, box:[.2,.17,.09] },
+  tapis_xl:  { cat:'pad', rayon:'play', brand:'Corsaro', name:'Tapis XL', buy:12, sell:24, spec:['90 × 40 cm'], lvl:1, box:[.12,.3,.09] },
+  casque_g:  { cat:'headset', rayon:'sound', brand:'Kingstar', name:'Casque Écho 2', buy:49, sell:79, spec:['Micro','Son 7.1'], lvl:1, box:[.2,.23,.1] },
+  casque_z:  { cat:'headset', rayon:'sound', brand:'Rezor', name:'Casque Griffe', buy:99, sell:149, spec:['Sans fil','50 h'], lvl:2, tone:'#dcdde0', accent:'#1f8a78', box:[.2,.23,.1] },
+  enceintes: { cat:'speakers', rayon:'sound', brand:'Logitop', name:'Enceintes Duo', buy:35, sell:55, spec:['Deux enceintes','Lumineuses'], lvl:1, box:[.26,.2,.13] },
+  micro:     { cat:'mic', rayon:'sound', brand:'Rezor', name:'Micro Studio', buy:55, sell:85, spec:['Pour le stream','USB-C'], lvl:2, box:[.15,.24,.13] },
+  webcam:    { cat:'webcam', rayon:'sound', brand:'Logitop', name:'Webcam Full HD', buy:32, sell:49, spec:['1080p','Avec trépied'], lvl:1, box:[.15,.14,.09] },
+  charge_tel:{ cat:'plug', rayon:'charge', brand:'Ankora', name:'Chargeur 30 W', buy:11, sell:19, spec:['Téléphone','USB-C'], lvl:1, ports:1, tone:'white', box:[.1,.14,.06] },
+  charge_duo:{ cat:'plug', rayon:'charge', brand:'Ankora', name:'Chargeur Duo 65 W', buy:26, sell:42, spec:['Téléphone et PC','2 prises USB-C'], lvl:1, ports:2, box:[.11,.15,.07] },
+  charge_pc: { cat:'brick', rayon:'charge', brand:'Azuro', name:'Chargeur PC 100 W', buy:35, sell:55, spec:['PC portable','Câble de 2 m'], lvl:1, watts:100, box:[.2,.14,.07] },
+  charge_max:{ cat:'brick', rayon:'charge', brand:'Rezor', name:'Chargeur PC 240 W', buy:79, sell:119, spec:['Portable de jeu','USB-C'], lvl:2, watts:240, box:[.22,.15,.08] },
+  charge_3:  { cat:'dock', rayon:'charge', brand:'Ankora', name:'Chargeur 3 en 1', buy:45, sell:69, spec:['Téléphone, montre','Sans fil'], lvl:2, box:[.19,.2,.12] },
+  batterie:  { cat:'powerbank', rayon:'charge', brand:'Ankora', name:'Batterie 20 000', buy:25, sell:39, spec:['4 charges','USB-C'], lvl:1, box:[.11,.2,.05] },
+  cable_c:   { cat:'cable', rayon:'charge', brand:'Ankora', name:'Câble USB-C 2 m', buy:6, sell:12, spec:['Tressé','100 W'], lvl:1, box:[.12,.16,.04] },
+  hub_c:     { cat:'hub', rayon:'plus', brand:'Logitop', name:'Hub USB-C 7 en 1', buy:27, sell:42, spec:['USB, HDMI','Carte SD'], lvl:1, box:[.17,.12,.05] },
+  cle_usb:   { cat:'stick', rayon:'plus', brand:'Kingstar', name:'Clé USB 128 Go', buy:8, sell:15, spec:['USB 3'], lvl:1, box:[.09,.13,.03] },
+  ssd_ext:   { cat:'ssdx', rayon:'plus', brand:'Sumsang', name:'SSD externe 1 To', buy:75, sell:109, spec:['Résiste aux chutes','USB-C'], lvl:1, box:[.12,.15,.05] },
+  multiprise:{ cat:'strip', rayon:'plus', brand:'Ankora', name:'Multiprise 4 + 2', buy:17, sell:29, spec:['4 prises','2 USB-C'], lvl:1, box:[.36,.13,.08] },
+};
