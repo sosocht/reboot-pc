@@ -90,3 +90,34 @@ test('deux parties illisibles de suite : la première copie reste', () => {
   wipe(); mem['reboot-pc.save'] = 'coupée 1'; new SaveStore().local(); mem['reboot-pc.save'] = 'coupée 2'; new SaveStore().local();
   assert.equal(mem['reboot-pc.save.unread'], 'coupée 1'); assert.match(mem['reboot-pc.save.original'], /coupée 2/);
 });
+
+test('partie piégée : aucun prototype n’est pollué', () => {
+  const raw = JSON.stringify(real()).replace('"stock":{','"__proto__":{"pirate":1},"constructor":{"prototype":{"pirate":1}},"stock":{"__proto__":{"pirate":1},');
+  const m = migrate(JSON.parse(raw), []); assert.equal({}.pirate, undefined); assert.equal(m.stock.pirate, undefined); O.endDay(m);
+});
+
+// La double copie du site (app/app.js), jouée avec un faux navigateur : seule la partie « gardée deux fois » est exécutée
+function appli({ saved, guard, delay = 0, forbidden = false }) {
+  const src = readFileSync(new URL('../app/app.js',import.meta.url),'utf8'), part = src.slice(src.indexOf('// ---------- La partie, gardée deux fois'), src.indexOf('// ---------- Carnet de bord'));
+  class Storage { setItem(k,v) { this.m[k] = String(v); } removeItem(k) { delete this.m[k]; } }
+  const L = Object.assign(new Storage(), { m:{ ...saved } }), session = Object.assign(new Storage(), { m:{} }); L.getItem = k => L.m[k] ?? null; L.key = i => Object.keys(L.m)[i]; Object.defineProperty(L,'length',{ get:() => Object.keys(L.m).length });
+  const db = { partie:guard }, later = f => setTimeout(f,0);
+  const store = { get:() => { const q = {}; later(() => { q.result = db.partie; q.onsuccess?.(); }); return q; }, put:v => { db.partie = v; } };
+  const base = { transaction:() => { const t = { objectStore:() => store }; setTimeout(() => t.oncomplete?.(),10); return t; }, createObjectStore() {} };
+  const indexedDB = { open:() => { const q = {}; setTimeout(() => { q.result = base; q.onsuccess?.(); }, delay); return q; } };
+  const env = { Storage, indexedDB, document:{ addEventListener() {} }, addEventListener() {}, setInterval() {}, window:{}, carnet() {},
+    setTimeout:(f,ms) => setTimeout(f, ms===5000 ? 20 : ms), clearTimeout, get:k => forbidden ? null : L.getItem(k), set:(k,v) => { if (!forbidden) L.m[k] = v; } };
+  Object.defineProperty(env,'localStorage',{ enumerable:true, get:() => { if (forbidden) throw Error('interdit'); return L; } });
+  const names = Object.keys(env).filter(k => k!=='localStorage'), run = new Function('env', `const { ${names.join(',')} } = env; with ({ get localStorage() { return env.localStorage; } }) { return (async () => { ${part}\n await rendre(); return { garder }; })(); }`);
+  return { L, session, db, run:run(env) };
+}
+const guard = { n:500, data:{ 'reboot-pc.save':'{"money":9999}' } };
+test('site : une garde trop lente au lancement n’est jamais écrasée par une partie neuve', async () => {
+  const a = appli({ saved:{}, guard:copy(guard), delay:60 }); const { garder } = await a.run; a.L.setItem('reboot-pc.save','{"money":1}'); await tick(150); await garder(); assert.equal(a.db.partie.data['reboot-pc.save'], '{"money":9999}');
+});
+test('site : mémoire vidée, la partie est rendue ; la garde lue, elle suit ensuite le jeu', async () => {
+  const a = appli({ saved:{}, guard:copy(guard) }); const { garder } = await a.run; assert.equal(a.L.m['reboot-pc.save'], '{"money":9999}'); a.L.setItem('reboot-pc.save','{"money":5}'); await garder(); assert.equal(a.db.partie.data['reboot-pc.save'], '{"money":5}'); assert.ok(a.db.partie.n > 500);
+});
+test('site : stockage interdit, sessionStorage s’écrit toujours (sinon la remise à neuf bouclait)', async () => {
+  const a = appli({ saved:{}, guard:undefined, forbidden:true }); await a.run; a.session.setItem('reboot-app.neuf','1'); assert.equal(a.session.m['reboot-app.neuf'], '1');
+});
