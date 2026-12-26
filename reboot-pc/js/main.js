@@ -7,7 +7,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Inspector } from './ui/inspect.js';
-import { makePhotos } from './ui/photo.js';
+import { makePhotos, pretes } from './ui/photo.js';
 import { DreamRoom } from './ui/dream.js';
 import { dreamWall } from './world/dreamwall.js';
 import { boxArt } from './assembly/art.js';
@@ -71,7 +71,7 @@ class Game {
     const files = loadAssets(r.capabilities.getMaxAnisotropy(), step); files.then(() => { if (!coarse) return; const s = this.store.local(); [s?.skin?.who,...(s?.team||[]).map(t => ROLES[t.role]?.skin.who)].forEach(person); }).catch(() => {}); // pendant que les polices arrivent ; puis toi et ton équipe, sans attendre le titre
     await Promise.race([Promise.all(['700 40px "Barlow Condensed"','600 40px "Barlow Condensed"','500 16px Barlow'].map(f => document.fonts.load(f))).catch(() => {}), new Promise(f => setTimeout(f,2500))]);
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(64, 1, .03, 90); const pm = new THREE.PMREMGenerator(r), env = (await files, pm.fromEquirectangular(envTexture()).texture); this.env = env; this.scene.environment = env;
-    this.M = await makeMaterials(step); this.makeThumbs(); await step();
+    this.M = await makeMaterials(step); this.makeThumbs(); await pretes; await step();
     if (modeste) document.documentElement.classList.add('modeste'); const q = this.q = this.debut(); this.low = coarse || this.prefs.quality==='low'; this.garage = new Garage(this.scene, this.M, { shadows:q.shadows, shadowSize:coarse?1024:2048 }); this.monitor = new Monitor(this.scene, BENCH.screen); await step();
     this.input = new Input(canvas); this.input.sens = this.prefs.sens; this.player = new Player(this.scene, this.camera, this.input, this.garage.colliders, reduced); this.bench = new Bench(this); this.shop = new Shop(this); this.player.route = (...a) => this.shop.nav.path(...a); this.placer = new Placer(this); this.dlg = new Dialogs(this); this.desk = new Desk(this); this.radio = new Radio(); this.radioP = new RadioPanel(this);
     this.inspect = new Inspector(this); this.dream = new DreamRoom(this); this.cadres = []; this.wall = dreamWall((i,w,h) => coarse ? this.cadre0(i,w,h) : this.dream.photo(this.renderer,i,w,h)); /* téléphone : cadres noirs (le mur n’est pas dans la vue du titre), photos prises ensuite */ this.scene.add(this.wall.g); this.skin = new SkinScreen(this); this.radio3d = radioModel(this.M); this.radio3d.position.set(.74,BENCH.y,-3.24); this.radio3d.rotation.y = -.35; this.scene.add(this.radio3d); this.stockProps(); this.amb = new Ambience(r, this.scene, this.garage, env); this.post(); this.applyQuality(); this.wire(); this.touchUi(); await ready(k => $('loadBar').style.width = `${50+k*50}%`); addEventListener('resize', () => this.resize()); this.resize(); this.watchDensity();
