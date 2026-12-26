@@ -39,8 +39,8 @@ html.tactile .bubble::before{max-width:12rem;font-size:.88rem;padding:.45rem .75
 html.tactile #menu{padding:calc(var(--st) + .4rem) calc(var(--sr) + .6rem) calc(var(--sb) + .4rem) calc(var(--sl) + .6rem)}html.tactile #menu .panel{padding:1.1rem 1.2rem .8rem}
 html.tactile #menu h1{font-size:2.3rem;line-height:1}html.tactile #menu h1 br{display:none}
 html.tactile #menu .lead{margin-top:.35rem;font-size:.95rem}html.tactile #menu #bPlay{margin-top:.7rem}
-html.tactile .slot .go,html.tactile #slots .slot .x{min-height:2.9rem}html.tactile #slots .slot .x{width:3rem}
-html.tactile #menu .set select,html.tactile #menu .set button{min-height:2.9rem}
+html.tactile .slot .go,html.tactile #slots .slot .x{min-height:max(44px,2.9rem)}html.tactile #slots .slot .x{width:3rem}
+html.tactile #menu .set select,html.tactile #menu .set button{min-height:max(44px,2.9rem)}
 
 /* ---------- Boîtes : client, prix, bilan, résultat. Les boutons restent collés en bas */
 html.tactile :is(#talk,#result){bottom:calc(var(--sb) + .4rem);max-height:calc(100% - var(--st) - var(--sb) - .8rem);padding:.8rem 1.2rem 0;}
@@ -58,7 +58,7 @@ html.tactile .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(m
 html.tactile .plist>:is(.secHead,.empty,p){grid-column:1/-1}
 html.tactile .optRow .opt{grid-template-columns:7rem minmax(0,1fr);gap:.7rem;min-height:7.4rem;padding:.5rem .7rem 3.4rem .5rem}
 html.tactile .pic{min-height:5.6rem}html.tactile .pic img{height:5.6rem}
-html.tactile .acts :is(.take,.add){min-height:2.9rem;padding-inline:1.3rem}
+html.tactile .acts :is(.take,.add){min-height:max(44px,2.9rem);padding-inline:1.3rem}
 html.tactile body:has(#picker:not([hidden])) :is(#bench .top,#bench .dock,#pcinfo,#bTools){visibility:hidden}
 
 /* ---------- L'ordinateur du magasin */
@@ -71,6 +71,19 @@ html.tactile .dTools{padding:.1rem .7rem .45rem .2rem}html.tactile #desk .find{w
 html.tactile .dBody{padding:0 .7rem 1.2rem .2rem}html.tactile #desk .pile:has(.n-have){display:none}
 html.tactile .dGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr))}
 html.tactile .dGrid .optRow .opt{padding:.5rem .5rem 3.4rem}html.tactile .dGrid .pic{height:5.2rem}html.tactile .dGrid .pic img{height:4.8rem}
+
+/* la photo à sa vraie petite taille (desk.css lui gardait 9rem) */
+html.tactile #desk .dGrid .pic{min-height:0;aspect-ratio:auto}html.tactile #desk .dGrid .optRow .opt{padding-top:3.5rem}
+html.tactile #desk .find input:placeholder-shown{padding-right:.4rem}
+/* couché : photo à côté du texte, sinon le prix et « Ajouter » restaient cachés sous le bord */
+@media(orientation:landscape){html.tactile #desk .dGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))}
+html.tactile #desk .dGrid .optRow .opt{display:grid;grid-template-columns:6.4rem minmax(0,1fr);grid-template-rows:1fr;gap:.6rem;padding-bottom:.5rem}
+html.tactile #desk .dGrid .pic{height:auto;max-height:none;align-self:stretch}html.tactile #desk .dGrid .tx{display:flex;flex-direction:column;padding:0}}
+/* le panier : total serré (et à droite s'il y a la place) pour que « Commander » se voie sans défiler */
+html.tactile .dBody .cartEnd{padding:.7rem 1rem;gap:.35rem}html.tactile .dBody .cartSum .price.xl{font-size:2rem}
+@media(min-width:780px){html.tactile .dBody .cart:not(.void){grid-template-columns:minmax(0,1.6fr) minmax(14rem,1fr);gap:.6rem}}
+/* le prix qu'on tape : la boîte monte en haut, au-dessus du clavier du téléphone */
+@media(orientation:landscape){html.tactile #talk:has(#priceIn:focus){top:calc(var(--st) + .2rem);bottom:auto}html.tactile #talk:has(#priceIn:focus) :is(#priceRange,.marks){display:none}}
 
 /* ---------- Établi */
 html.tactile #bench .top{top:var(--hy);left:var(--hl);right:max(calc(var(--sr) + .7rem),calc(var(--sr) + var(--br) + .8rem));gap:.4rem}html.tactile #bench .top .grp{padding:.15rem}
@@ -88,6 +101,18 @@ html.tactile #dream .x{top:calc(var(--st) + .4rem);right:calc(var(--sr) + .8rem)
 html.tactile #placeBar{bottom:calc(var(--sb) + .3rem);padding:.4rem .5rem .4rem 1rem;gap:.3rem .9rem}html.tactile #placeBar button{min-height:3rem}html.tactile #placeBar kbd{display:none}
 }
 
+/* ---------- Au doigt, partout : 44 px au moins, et 16 px dans les champs (en dessous, l'iPhone zoome et la page reste décalée) */
+html.tactile #menu summary,html.tactile :is(button,select,summary,input[type=text],input[type=number]),html.tactile #desk :is(.dNav button,.tools .chips button,.subs button,.need,.drop,.find input){min-height:max(44px,2.75rem)}
+html.tactile button.x,html.tactile #desk .find .x,html.tactile :is(.acts .lookAt,.acts .cmp,.step button,.chipNext){min-width:44px;min-height:44px}
+html.tactile :is(input[type=text],input[type=number],select),html.tactile #desk :is(.find input,.tools select){font-size:max(16px,1rem)}
+
+html.tactile .drNav button,html.tactile #drDots button{width:max(44px,2.75rem);height:max(44px,2.75rem)}
+html.tactile #skin .skChip,html.tactile .skViews button{min-height:max(44px,2.75rem)}html.tactile #skin .skSw{width:max(44px,2.75rem);height:max(44px,2.75rem)}
+html.tactile :is(input[type=range],.why),html.tactile #radio .radList button{min-height:max(44px,2.75rem)}
+/* radio : les stations deux par deux, « Allumer » et le volume restent à l'écran */
+@media(orientation:landscape) and (max-height:520px){html.tactile #radio .rad{gap:.5rem;padding:.7rem}html.tactile #radio .radList{grid-template-columns:1fr 1fr}
+html.tactile #radio .radList button{grid-template-columns:minmax(0,1fr) auto;gap:0 .4rem;padding:.35rem .8rem}html.tactile #radio .radTxt{grid-row:2;grid-column:1}html.tactile #radio .radFreq{grid-column:1}html.tactile #radio .radEq{grid-column:2;grid-row:1/3}html.tactile #radio .radTxt b{font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+
 /* ---------- Couché : accueil et pause sur deux colonnes, tout tient sans défiler ou presque */
 @media(max-height:520px) and (min-width:560px){
 html.tactile #menu .panel,html.tactile #menu.pause .panel{width:min(48rem,100%);grid-template-columns:1fr 1fr 1fr 1fr;column-gap:.6rem;align-items:start}
@@ -96,6 +121,9 @@ html.tactile #menu .panel>:is(h1,.lead,#bPlay,#bKept){grid-column:1/3}html.tacti
 html.tactile #menu .panel>#mSkin{grid-area:4/1}html.tactile #menu .panel>#mView{grid-area:4/2}html.tactile #menu .panel>#bKept{grid-row:5}
 html.tactile #menu .panel>#slots{grid-area:1/3/6/5;margin:0 0 0 .6rem}html.tactile #menu.pause .panel>#slots{padding-top:2.4rem}
 html.tactile #menu .panel>#bCloseMenu{grid-column:auto}
+/* les réglages restent sous les boutons (en pause, ils prenaient la ligne vide du haut) ; sans « Mes parties », les boutons prennent toute la largeur */
+html.tactile #menu .panel>.set{grid-row:6}html.tactile #menu .panel>#saveInfo{grid-row:7}html.tactile #menu .panel>.credits{grid-row:8}
+html.tactile #menu .panel:has(>#slots[hidden])>:is(h1,.lead,#bPlay,#bKept){grid-column:1/-1}html.tactile #menu .panel:has(>#slots[hidden])>#mSkin{grid-column:1/3}html.tactile #menu .panel:has(>#slots[hidden])>#mView{grid-column:3/5}
 html.tactile #menu .set{grid-template-columns:auto 1fr auto 1fr}
 html.tactile #talk{width:min(36rem,calc(100% - 1rem))}
 }

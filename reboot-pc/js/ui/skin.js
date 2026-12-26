@@ -46,7 +46,7 @@ export class SkinScreen {
     r.onkeydown = e => { if (e.key==='Escape') this.close(); }; // le jeu n'écoute pas le clavier des champs : Échap ferme quand même
     r.oninput = () => { this.look.size = +r.value; this.av.scale.setScalar(this.look.size); this.mark(); }; this.marks.push(() => { r.value = this.look.size; out.textContent = `${((this.look.who?.[0]==='f'?1.71:1.78)*this.look.size).toFixed(2).replace('.',',')} m`; r.setAttribute('aria-valuetext', out.textContent); });
     const foot = el('footer'); foot.append(btn('Au hasard','',() => this.random()), btn('Garder ce style','main',() => this.keep()));
-    panel.append(head,body,foot); root.append(top, el('p','skHint','Glisse pour tourner. Molette : zoom.'), panel); document.body.append(root); this.panel = panel;
+    panel.append(head,body,foot); root.append(top, el('p','skHint',this.g.input.touch ? 'Glisse pour tourner. Pince pour zoomer.' : 'Glisse pour tourner. Molette : zoom.'), panel); document.body.append(root); this.panel = panel;
   }
   mark() { this.marks.forEach(f => f()); }
   set(change) { delete change.name; const before = this.look; this.look = { ...before, ...change }; dress(this.av, this.look); this.mark(); if ((before.who||'m04') !== (this.look.who||'m04')) this.front(); }

@@ -13,7 +13,7 @@ import { PCView } from '../assembly/pcview.js';
 import { scrap } from '../core/assets.js';
 import { el, eur, fr, focusMark, refocus } from './dom.js';
 import { cmpPanel } from './list.js';
-import { cartBar, cartView, info, nItems, label, calm } from './cart.js';
+import { cartBar, cartView, info, nItems, label, calm, calmDoigt } from './cart.js';
 import { planBuild } from './pcinfo.js';
 import { Avatar } from '../player/avatar.js';
 import { dress } from '../player/looks.js';
@@ -160,7 +160,7 @@ export class Desk {
     const x = btn(text || SLOT_INFO[slot].label, () => { this.cat = LAPSLOTS.includes(slot) ? 'lap' : slot; this.need = o?.id ?? null; this.scroll.parts = 0; if (this.tab==='parts') { this.body.scrollTop = 0; this.refresh(); this.tools.querySelector('.chips .on')?.focus({ preventScroll:true }); } else this.go('parts'); }, { cls:`need n-${st}` }); x.dataset.st = st; x.title = st==='buy' ? 'Voir ce rayon' : `${BIT[st]} : voir ce rayon`; return x;
   }
   missing() { const b = this.s.build, L = b ? R.partsOf(b).filter(x => !b.parts[x]) : []; if (!L.length || this.s.orders.some(o => o.id===b.order && o.kind!=='build')) return null; /* une réparation garde ses pièces à côté */ const box = el('div','dMiss'), o = this.s.orders.find(o => o.id===b.order && o.kind==='build'); for (const [t,C] of this.piles(L.map(x => this.chip(x,b,o)))) { const p = el('div','pile'); p.append(el('b','',t), ...C); box.append(p); } return box; }
-  add(id) { O.addCart(this.s,id); this.g.saveNow(); this.refresh(); }
+  add(id) { calmDoigt(); O.addCart(this.s,id); this.g.saveNow(); this.refresh(); }
   // ---------- Comparer deux pièces du même rayon. Avec une pièce déjà sur l'établi, un seul clic suffit
   compare(id) {
     const slot = CATALOG[id].slot, b = this.s.build, cur = b && (isCase(id) ? b.caseId : b.parts[slot]?.id);

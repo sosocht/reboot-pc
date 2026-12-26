@@ -8,7 +8,7 @@ import { GOODS } from '../data/goods.js';
 import { goodsModel } from '../world/decor3d.js';
 import { inPC, onDesk, tapOut, onObject, pan } from './stage.js';
 import { $, show, el, eur } from './dom.js';
-import { stepper, label } from './cart.js';
+import { stepper, label, calmDoigt } from './cart.js';
 import { boost, glyph, PADLOCK } from './list.js';
 import { questNo } from '../data/goals.js';
 import * as O from '../shop/orders.js';
@@ -58,7 +58,7 @@ export class Inspector {
     if (O.locked(s,id)) { const k = el('p','insLock'); k.append(glyph(PADLOCK), el('span','',`Disponible à la quête ${questNo('crown')}`)); return box.replaceChildren(k); }
     const n = p.cat ? s.goods[id]||0 : isCase(id) ? s.cases.filter(x => x===id).length : s.stock[id]||0, way = s.box.filter(x => x===id).length, again = () => { this.g.saveNow(); this.buy(true); }, own = [n && `En stock : ${n}`, way && `${way} dans le carton`].filter(Boolean).join(' · '), row = el('div','insAdd'); box.replaceChildren(); if (own) box.append(el('p','own',own));
     if (s.cart[id]) row.append(el('span','','Au panier'), el('b','',eur(p.buy*s.cart[id])), stepper(s,id,again));
-    else { const b = el('button','main big','Ajouter au panier'); b.type = 'button'; b.setAttribute('aria-label',`Ajouter ${label(p)} au panier`); b.onclick = () => { O.addCart(s,id); again(); }; row.append(b); }
+    else { const b = el('button','main big','Ajouter au panier'); b.type = 'button'; b.setAttribute('aria-label',`Ajouter ${label(p)} au panier`); b.onclick = () => { calmDoigt(); O.addCart(s,id); again(); }; row.append(b); }
     box.append(row); if (focus) (row.querySelector('.step button:last-child:not(:disabled)') || row.querySelector('button:not(:disabled)'))?.focus({ preventScroll:true });
   }
   turn(on) { this.spin = on; $('insSpin').setAttribute('aria-pressed', on); }
