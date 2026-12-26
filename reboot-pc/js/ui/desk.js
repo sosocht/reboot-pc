@@ -363,7 +363,7 @@ export class Desk {
       const list = el('div','dList'); box.append(el('h2','dSub',label), list);
       for (const [id,d] of Object.entries(DECOR).filter(([,d]) => d.cat===cat)) {
         const n = s.deco.filter(x => x.id===id).length, art = el('div','art photo'), im = new Image(); im.alt = ''; im.src = this.g.thumb(id); art.append(im);
-        const { it, tx } = this.item(d.name, d.text, art), act = el('div','iAct'), why = lv<d.lvl ? `Demande ${plural(d.lvl,'étoile')}.` : s.money<d.price ? `Il te manque ${eur(d.price-s.money)}.` : null;
+        const { it, tx } = this.item(d.name, d.text, art), act = el('div','iAct'), why = lv<d.lvl ? `Demande ${plural(d.lvl,'étoile')}.` : s.money<d.price ? `Il te manque ${eur(d.price-s.money)}.` : this.g.bench.active ? 'Quitte l’établi pour placer un meuble.' : null;
         if (n) tx.append(el('p','own',`Tu en as ${n}`));
         act.append(this.buyBtn('Placer', d.name, d.price, () => { this.close(); this.g.placer.start(id); }, !!why)); if (why) act.append(el('small','dWhy',why)); tx.append(act); list.append(it);
       }

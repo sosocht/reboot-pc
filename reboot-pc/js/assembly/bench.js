@@ -137,12 +137,7 @@ export class Bench {
     const g = this.g; if (g.mode!=='bench' || !this.active || this.auto || this.wrapping || this.testing) return;
     if (this.busy) { this.wantSite = true; return; } this.wantSite = false; /* en plein geste : il se finit d'abord, comme pour la croix */
     if (!g.state.power) return this.ui.say('L’ordinateur n’a plus de courant.','bad');
-    this.guard(); for (const s of this.spots) if (s.down) { s.down = s.on = false; s.idle?.(); } this.g.renderer.domElement.style.cursor = ''; loop('blow',false); sfx.tap(); this.ui.picker(null); this.stale = true; g.openDesk();
-  }
-  // Depuis l'ordinateur, « Placer un meuble » et le balayage déplacent le joueur : pas tant qu'il travaille à l'établi
-  guard() {
-    if (this.guarded) return; this.guarded = true; const g = this.g;
-    for (const [o,k,why] of [[g.placer,'start','Quitte d’abord l’établi pour placer un meuble.'],[g,'cleanUp']]) { const f = o[k].bind(o); o[k] = (...a) => { if (!this.active) return f(...a); if (why) this.ui.say(why,'bad'); }; }
+    for (const s of this.spots) if (s.down) { s.down = s.on = false; s.idle?.(); } this.g.renderer.domElement.style.cursor = ''; loop('blow',false); sfx.tap(); this.ui.picker(null); this.stale = true; g.openDesk();
   }
   // Retour de l'ordinateur : le stock et les commandes ont pu changer
   resume() { this.stale = false; const h = this.hand; if (h?.obj && !h.own && !(this.g.state.stock[h.id] > 0)) this.dropHand(); this.refresh(); }

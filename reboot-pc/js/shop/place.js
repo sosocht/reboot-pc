@@ -70,7 +70,7 @@ export class Placer {
     [this.elName, this.elPrice] = b.querySelectorAll('.pbHead > *'); this.elWhy = b.querySelector('p'); this.elStore = b.querySelector('[data-k=store]'); this.elPut = b.querySelector('[data-k=confirm]');
   }
   start(id, existing=null) {
-    const D = DECOR[id], g = this.g; if (!D || existing && performance.now()-(this.placedAt||0) < 600) return; /* un double appui reprenait le meuble qu'on venait de poser */ if (this.cur) this.cancel();
+    const D = DECOR[id], g = this.g; if (!D || g.bench?.active || existing && performance.now()-(this.placedAt||0) < 600) return; /* un double appui reprenait le meuble qu'on venait de poser */ if (this.cur) this.cancel();
     const c = this.cur = { id, D, old:existing, r:existing?.r ?? 0, manual:!!existing, x:existing?.x ?? 0, z:existing?.z ?? 0, why:'', wall:null };
     if (existing) { const v = g.decoViews[existing.uid]; if (v) v.visible = false; this.dropColliders(existing.uid); g.shop.nav.refresh(); if (id==='lamp' || id==='neon_sign') this.power(g.state.power); }
     // fantôme : le modèle en aplat translucide + son empreinte
