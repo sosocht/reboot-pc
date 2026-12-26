@@ -1,0 +1,106 @@
+/* Téléphone et tablette. Tout part de html.tactile (posé dans index.html) : un PC n'a jamais cette classe, rien ici ne le touche.
+   Pouce gauche : marcher. Pouce droit : regarder, agir, sauter. Fenêtres en plein écran, leurs boutons toujours visibles. */
+#jump,#tourne{display:none}
+html.tactile body{-webkit-touch-callout:none}
+html.tactile #confirm .row button,html.tactile #bPlay{min-height:3.4rem}
+
+/* ---------- Les pouces */
+html.tactile .touch #stick{left:1.2rem;bottom:1.1rem;width:8.6rem;height:8.6rem}
+html.tactile .touch #jump{display:block;position:absolute;right:1.1rem;bottom:1.1rem;width:4.6rem;height:4.6rem;min-height:0;padding:0;border-radius:50%;background:rgba(16,19,27,.5);box-shadow:inset 0 0 0 .12rem rgba(255,255,255,.45)}
+#jump::before{content:"";position:absolute;left:50%;top:54%;width:1.1rem;height:1.1rem;border:solid #fff;border-width:.2rem 0 0 .2rem;translate:-50% -40%;rotate:45deg}
+html.tactile .touch #act:not([hidden]){right:6.6rem;bottom:1.1rem;min-width:7rem;max-width:15rem;min-height:4.6rem;padding:.5rem 1.4rem;font-size:1.12rem;font-weight:640;line-height:1.2;white-space:normal;box-shadow:0 .4rem 1.4rem rgba(4,7,14,.45)}
+html.tactile .touch #act2:not([hidden]){right:6.6rem;bottom:6.3rem;min-height:3.2rem;max-width:15rem;padding:.4rem 1.2rem;line-height:1.2;white-space:normal;background:rgba(16,19,27,.86)}
+html.tactile :is(.talking,.benching) :is(#stick,#jump,#act,#act2){display:none!important}
+html.tactile body:has(#placeBar:not([hidden])) :is(#jump,#act,#act2){display:none!important}
+
+/* ---------- Écran du magasin : l'argent toujours visible, l'objectif en petit, un seul bouton Menu */
+@media(max-height:520px),(max-width:600px){
+html.tactile #hud>.info{top:.45rem;left:.8rem;padding:.1rem .7rem;font-size:.8rem}
+html.tactile .goal{top:2.15rem;left:.8rem;max-width:min(15rem,31vw);padding:.5rem .75rem .6rem}
+html.tactile .goal #goalText{font-size:.92rem}html.tactile .goal .bar{margin-top:.35rem}
+html.tactile #now{margin-top:.35rem;font-size:.8rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+html.tactile #now[hidden]{display:none!important}
+html.tactile .corner{top:.45rem;right:.8rem;padding:.15rem}html.tactile #bView{display:none}html.tactile .corner #bPause{min-height:2.75rem;padding:0 1.2rem;font-size:1rem}
+html.tactile .touch .purse{top:.45rem;bottom:auto;left:auto;right:6.6rem;gap:.7rem;padding:.35rem 1rem;min-height:3.05rem}
+html.tactile #money{font-size:1.5rem}html.tactile #stars{font-size:.7rem;letter-spacing:.02em}html.tactile #day{font-size:.84rem}
+html.tactile #say{top:4.1rem;max-width:min(26rem,48vw);padding:.5rem 1rem;font-size:.94rem}
+html.tactile #banner{top:4.1rem;margin-top:0;min-width:0;max-width:52vw;padding:.6rem 1.3rem}html.tactile #banner b{font-size:1.5rem}html.tactile #banner span{font-size:.92rem;margin-top:.1rem}
+html.tactile #medal{top:4.1rem;right:.8rem;width:15rem;padding:.5rem .8rem}
+html.tactile .bubble::before{max-width:12rem;font-size:.88rem;padding:.45rem .75rem}
+
+/* ---------- Accueil et pause */
+html.tactile #menu{padding:.6rem}html.tactile #menu .panel{padding:1.1rem 1.2rem .8rem}
+html.tactile #menu h1{font-size:2.3rem;line-height:1}html.tactile #menu h1 br{display:none}
+html.tactile #menu .lead{margin-top:.35rem;font-size:.95rem}html.tactile #menu #bPlay{margin-top:.7rem}
+html.tactile .slot .go,html.tactile #slots .slot .x{min-height:2.9rem}html.tactile #slots .slot .x{width:3rem}
+html.tactile #menu .set select,html.tactile #menu .set button{min-height:2.9rem}
+
+/* ---------- Boîtes : client, prix, bilan, résultat. Les boutons restent collés en bas */
+html.tactile :is(#talk,#result){bottom:.5rem;max-height:calc(100% - 1rem);padding:.8rem 1.2rem 0;zoom:1}
+html.tactile :is(#talk,#result) h2{font-size:1.25rem;padding-top:.35rem}html.tactile :is(#talk,#result) header button.x{margin:0 -.4rem 0 0}
+html.tactile #talk .said{margin-top:.1rem;font-size:1rem}html.tactile #talk .needs{margin-top:.55rem;padding:.5rem .8rem;gap:.2rem}
+html.tactile #talk .hero{margin-top:.55rem}html.tactile #talk .hero b{font-size:1.8rem}html.tactile #talk dl{margin-top:.25rem}
+html.tactile :is(#talk,#result)>.row,html.tactile :is(#talk,#result) .row:last-child{position:sticky;bottom:0;margin:.6rem -1.2rem 0;padding:.6rem 1.2rem .8rem;background:linear-gradient(transparent,#1a1f2a .7rem);z-index:2}
+html.tactile :is(#talk,#result) .row button{min-height:3.1rem}
+html.tactile .setPrice{margin-top:.5rem}html.tactile .amount{font-size:2.6rem}html.tactile .amount input#priceIn{min-height:3.4rem}
+
+/* ---------- Choix d'une pièce : plein écran, « Monter » jamais caché */
+html.tactile #picker{inset:.5rem;width:auto;z-index:7}
+html.tactile #picker>header{padding:.6rem .7rem .5rem 1.1rem}html.tactile #picker h2{font-size:1.25rem}
+html.tactile .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,21rem),1fr));align-content:start;gap:.5rem;padding:.1rem .7rem .7rem}
+html.tactile .plist>:is(.secHead,.empty,p){grid-column:1/-1}
+html.tactile .optRow .opt{grid-template-columns:7rem minmax(0,1fr);gap:.7rem;min-height:7.4rem;padding:.5rem .7rem 3.4rem .5rem}
+html.tactile .pic{min-height:5.6rem}html.tactile .pic img{height:5.6rem}
+html.tactile .acts :is(.take,.add){min-height:2.9rem;padding-inline:1.3rem}
+html.tactile body:has(#picker:not([hidden])) :is(#bench .top,#bench .dock,#pcinfo,#bTools){visibility:hidden}
+
+/* ---------- L'ordinateur du magasin */
+html.tactile #desk{padding:.4rem}
+html.tactile .dWin{grid-template-columns:5.4rem minmax(0,1fr)}
+html.tactile .dHead{min-height:3.3rem;padding:.35rem .5rem .35rem .9rem;gap:.8rem}html.tactile .dHead h1{font-size:1.05rem;min-width:0}
+html.tactile .dMoney{font-size:1.45rem}html.tactile :is(.dStars,.dDay){display:none}
+html.tactile .dNav{padding:.1rem .35rem .5rem;gap:.1rem}html.tactile .dNav button{min-height:2.95rem;padding:.2rem .1rem;gap:.1rem;font-size:.76rem;border-radius:var(--r1)}html.tactile .dNav .ico{width:1.2rem;height:1.2rem}
+html.tactile .dTools{padding:.1rem .7rem .45rem .2rem}html.tactile #desk .find{width:8.5rem}
+html.tactile .dBody{padding:0 .7rem 1.2rem .2rem}html.tactile #desk .pile:has(.n-have){display:none}
+html.tactile .dGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr))}
+html.tactile .dGrid .optRow .opt{padding:.5rem .5rem 3.4rem}html.tactile .dGrid .pic{height:5.2rem}html.tactile .dGrid .pic img{height:4.8rem}
+
+/* ---------- Établi */
+html.tactile #bench .top{top:.45rem;left:.7rem;right:.7rem;gap:.4rem}html.tactile #bench .top .grp{padding:.15rem}
+html.tactile #bench .top button{min-height:2.75rem;padding-inline:1rem;font-size:.95rem;white-space:nowrap}html.tactile #bench .top .x{padding:0;width:2.75rem;font-size:0}html.tactile #bench .top .info{font-size:.78rem;padding:.1rem .6rem}
+html.tactile #pcinfo{top:3.9rem;left:.7rem;width:17rem;max-height:calc(100% - 10.6rem)}html.tactile #pcinfo.shut{width:auto}
+html.tactile #bench .dock{bottom:.5rem;padding:.3rem}html.tactile #bench .part{width:5.4rem;height:4.9rem;padding:.2rem .15rem .35rem;font-size:.82rem}
+html.tactile #bench .part img{max-height:2.7rem}html.tactile #bCount{width:3.4rem;font-size:.95rem}
+html.tactile .spot::before{left:-2rem;top:-2rem;width:4rem;height:4rem}
+html.tactile body.benching:not(.testing) #say{top:auto;bottom:6.4rem;max-width:70vw}
+
+/* ---------- Pièce de près, personnage, pose d'un meuble */
+html.tactile #inspect aside{top:.5rem;right:.5rem;bottom:.5rem;width:min(19rem,40vw);min-width:0;padding:.9rem 1rem .8rem;gap:.6rem}html.tactile #insName{font-size:1.4rem}html.tactile #insLogo{height:1.6rem;margin-bottom:.5rem}
+html.tactile .insTop{top:.5rem;left:.5rem;padding:.2rem;gap:.15rem}html.tactile .insTop button{min-height:2.75rem;padding:0 .75rem;font-size:.86rem;white-space:nowrap}html.tactile .insTop #insSpin{display:none}html.tactile #skin aside{top:.5rem;right:.5rem;bottom:.5rem}html.tactile .skViews{top:.5rem;left:.5rem}
+html.tactile #placeBar{bottom:.5rem;padding:.4rem .5rem .4rem 1rem;gap:.3rem .9rem}html.tactile #placeBar button{min-height:3rem}html.tactile #placeBar kbd{display:none}
+}
+
+/* ---------- Couché : accueil et pause sur deux colonnes, tout tient sans défiler ou presque */
+@media(max-height:520px) and (min-width:560px){
+html.tactile #menu .panel,html.tactile #menu.pause .panel{width:min(48rem,100%);grid-template-columns:1fr 1fr 1fr 1fr;column-gap:.6rem;align-items:start}
+html.tactile #menu .panel>*{grid-column:1/-1}
+html.tactile #menu .panel>:is(h1,.lead,#bPlay,#bKept){grid-column:1/3}html.tactile #menu .panel>h1{grid-row:1;text-align:left}html.tactile #menu .panel>.lead{grid-row:2}html.tactile #menu .panel>#bPlay{grid-row:3}
+html.tactile #menu .panel>#mSkin{grid-area:4/1}html.tactile #menu .panel>#mView{grid-area:4/2}html.tactile #menu .panel>#bKept{grid-row:5}
+html.tactile #menu .panel>#slots{grid-area:1/3/6/5;margin:0 0 0 .6rem}html.tactile #menu.pause .panel>#slots{padding-top:2.4rem}
+html.tactile #menu .panel>#bCloseMenu{grid-column:auto}
+html.tactile #menu .set{grid-template-columns:auto 1fr auto 1fr}
+html.tactile #talk{width:min(36rem,calc(100% - 1rem))}
+}
+
+/* ---------- Debout : on le propose couché, mais tout reste utilisable */
+@media(orientation:portrait) and (max-width:600px){
+html.tactile body:not(.debout) #tourne{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8rem;padding:2rem;text-align:center;background:#0d1016}
+#tourne i{width:3.4rem;height:6rem;margin-bottom:1rem;border:.2rem solid #fff;border-radius:.7rem;animation:tourne 2.4s var(--in) infinite}@keyframes tourne{0%,15%{rotate:0deg}55%,100%{rotate:-90deg}}
+#tourne b{font-size:1.7rem;font-weight:660;letter-spacing:-.03em}#tourne p{max-width:20rem;color:var(--ink2)}#tourne button{margin-top:1rem;min-height:3.2rem;padding:0 1.5rem}
+html.tactile .touch .purse{top:3.7rem;left:.8rem;right:auto}html.tactile .goal{top:7.2rem;max-width:62vw}html.tactile :is(#say,#banner){top:11.5rem;max-width:calc(100% - 1.6rem)}
+html.tactile .touch #act:not([hidden]){right:1.1rem;bottom:6.6rem;max-width:12rem}html.tactile .touch #act2:not([hidden]){right:1.1rem;bottom:11.8rem;max-width:12rem}
+html.tactile .dWin{grid-template:"head" auto "tools" auto "body" minmax(0,1fr) "pick" auto "nav" auto/minmax(0,1fr)}html.tactile .dNav{flex-direction:row;padding:.3rem}html.tactile #desk .dNav button{flex:1 1 0;min-width:0;font-size:.7rem}
+html.tactile .dTools{padding-left:.7rem}html.tactile .dBody{padding-left:.7rem}
+html.tactile #bench .top .info{display:none}html.tactile #inspect aside{top:auto;left:.5rem;width:auto;height:52%}
+}
+@media(prefers-reduced-motion:reduce){#tourne i{animation:none;rotate:-90deg}}

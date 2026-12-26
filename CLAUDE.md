@@ -19,7 +19,7 @@ Deux personnes, dont Sofian, qui joue. Réponds en français simple, en le tutoy
 - Réaliste : pièces aux vraies dimensions, mains visibles et naturelles, rien qui traverse rien. Qualité avant quantité.
 - Marques et logos inventés seulement. Aucune musique ni image sous droits, rien copié de GTA, pas de voix de synthèse.
 - Pas de revenu passif, pas de minuterie d'attente, pas de fausse interaction.
-- Interface en verre liquide, peu de texte, prix simples. Chaque fenêtre se ferme par sa croix, Échap ou un clic à côté. Écrans de 14 à 32 pouces, pas de mobile. Clavier AZERTY.
+- Interface en verre liquide, peu de texte, prix simples. Chaque fenêtre se ferme par sa croix, Échap ou un clic à côté. PC : écrans de 14 à 32 pouces. Téléphone : couché, gros boutons, tout dans `css/mobile.css` sans jamais changer le PC. Clavier AZERTY.
 - Personnages : inspirés seulement, jamais la photo d'une vraie personne ; noms neutres.
 - Contenu dans `js/data/`. Tiens `README.md` à jour.
 
@@ -32,4 +32,5 @@ Artifact « REBOOT PC », slug `7d7f1957-2694-4176-8ec4-3ea83bc26acc`, https://c
 1. `get_artifact` pour la version, `list_files` pour les empreintes.
 2. `publish_files` avec seulement les fichiers changés de `index.html`, `css/`, `js/`, `assets/packs/` (jamais `tests/`, `tools/`, README, `package.json`, textures sources), `base_version`, `shared_live: "public"`, `artifact_title: "REBOOT PC"`.
 3. Compare les empreintes sha256 après l'envoi. Puis commit et push.
+Émulateur de téléphone (privé, pour voir le mode mobile dans le panneau) : artifact slug `bf9684ee-f05c-41f3-8a2f-674453b361ed`. Mêmes fichiers `css/`, `js/` et `assets/packs/` (sans `tex0-3`), plus `jeu.html`, copie de `index.html` ; son `index.html` à lui dessine le téléphone (`tools/telephone.html`). Envoie-y aussi chaque changement.
 Après un nouveau fichier dans `js/` : `python3 tools/preload.py`.

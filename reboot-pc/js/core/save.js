@@ -2,7 +2,7 @@
 // Un seul joueur, une seule partie, sur tous ses appareils. Trois règles : on n'écrit jamais sur le compte avant de l'avoir lu ;
 // un appareil resté en retard reprend la partie du compte tout seul, sans question ; une partie remplacée est gardée de côté.
 import { valid, progressOf } from './state.js';
-const TQ = new URLSearchParams(location.search).get('test'), TEST = TQ !== null, TN = TQ ? '.'+TQ : ''; // mode test : clé séparée, la vraie partie n’est jamais touchée
+const TQ = location.hash==='#telephone' ? 'telephone' /* émulateur : sa partie à lui, la vraie n'est jamais touchée */ : new URLSearchParams(location.search).get('test'), TEST = TQ !== null, TN = TQ ? '.'+TQ : ''; // mode test : clé séparée, la vraie partie n’est jamais touchée
 const KEY = TEST ? 'reboot-pc.test'+TN : 'reboot-pc.save', PREF = TEST ? 'reboot-pc.test-prefs'+TN : 'reboot-pc.prefs', KEPT = KEY+'.kept', ORIG = KEY+'.original', DEV = 'reboot-pc.device', MAX = 8, GONE = KEY+'.gone';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, typeof v==='string' ? v : JSON.stringify(v)); return true; } catch { return false; } };

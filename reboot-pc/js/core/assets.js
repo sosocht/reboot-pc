@@ -19,6 +19,7 @@ export const person = k => here(k) ? Promise.resolve() : asked[k] ??= (async () 
 export const folk = () => Promise.all(PEOPLE.map(person)), everyone = () => PEOPLE.every(here);
 // Pleine qualité : chaque matière déjà posée passe de la version légère à la vraie, une à la fois. Décodée à part, elle ne fige pas l'image
 export async function sharpen(rest) {
+  if (small) return; // téléphone : la version légère suffit, 17 Mo de moins à télécharger
   for (const n of ['tex0','tex1','tex2','tex3']) { let p; try { p = (await pack(n)).default; } catch (e) { console.warn('textures', n, e); continue; }
     for (const name in p) { if (/^mod\/av_/.test(name)) continue; IMG[name] = p[name]; for (const t of byName.get(name) || []) { try { await finer(t, name); } catch (e) { console.warn('texture', name, e); } await rest?.(); } } }
 }
@@ -30,7 +31,7 @@ async function finer(t, name) {
 }
 export const ready = onOne => { let n = 0; const all = pending; pending = []; return Promise.all(all.map(p => p.then(() => onOne?.(++n/all.length)))); };
 // Téléphone : textures réduites pour ménager la mémoire
-const small = matchMedia('(pointer:coarse)').matches;
+const small = matchMedia('(pointer:coarse)').matches || !!globalThis.document?.documentElement?.classList?.contains('tactile');
 function shrink(im, name) { const max = !small ? 1e9 : /^tex\/|av_|pp_/.test(name) ? 1024 : 512; if (im.width <= max) return im; const c = document.createElement('canvas'), k = max/im.width; c.width = max; c.height = Math.round(im.height*k); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im,0,0,c.width,c.height); return c; }
 export function tex(name, { srgb=false, repeat=true, flip=false }={}) {
   const k = name+srgb+flip; if (texCache.has(k)) return texCache.get(k);

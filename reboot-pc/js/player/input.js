@@ -8,7 +8,7 @@ if (/HeadlessChrome/.test(globalThis.navigator?.userAgent||'') && globalThis.doc
 export class Input {
   constructor(canvas) {
     this.c = canvas; this.keys = new Set(); this.move = { x:0, y:0 }; this.dx = 0; this.dy = 0; this.sens = 1;
-    this.on = {}; this.world = false; this.touch = matchMedia('(pointer:coarse)').matches; this.locked = false; this.drag = null; this.pinch = 0;
+    this.on = {}; this.world = false; this.touch = document.documentElement.classList.contains('tactile'); this.press = false; /* gros bouton d'action maintenu */ this.locked = false; this.drag = null; this.pinch = 0;
     this.pts = new Map(); this.lockFails = 0;
     addEventListener('keydown', e => {
       if (e.target.closest?.('input,select')) return;
@@ -48,7 +48,7 @@ export class Input {
     canvas.addEventListener('contextmenu', e => e.preventDefault());
   }
   // E, Espace ou le bouton principal maintenu (presse un geste imposé)
-  get held() { return this.keys.has('KeyE') || this.keys.has('Space') || [...this.pts.values()].some(p => p.b === 0); }
+  get held() { return this.press || this.keys.has('KeyE') || this.keys.has('Space') || [...this.pts.values()].some(p => p.b === 0); }
   lock() { this.wants = true; try { const p = this.c.requestPointerLock?.(); p?.catch?.(() => { this.lockFails++; }); } catch { this.lockFails++; } }
   unlock() { this.wants = false; if (document.pointerLockElement) document.exitPointerLock(); }
   look() { const r = { x:this.dx*this.sens, y:this.dy*this.sens }; this.dx = this.dy = 0; return r; }

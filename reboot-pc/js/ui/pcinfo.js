@@ -9,7 +9,7 @@ const BLUES = ['#7db4ff','#4f8be0','#b6d4ff','#3a6dbb','#d8e8ff','#2e598f'];
 let folded = false, detail = false;
 function fold() {
   if (folded) return; folded = true;
-  if (matchMedia('(max-height:600px)').matches) { $('pcinfo').classList.add('shut'); $('pcinfoTog').setAttribute('aria-expanded', false); }
+  if (matchMedia('(max-height:600px)').matches || matchMedia('(max-width:600px)').matches && document.documentElement.classList.contains('tactile') /* téléphone debout : elle cachait le boîtier */) { $('pcinfo').classList.add('shut'); $('pcinfoTog').setAttribute('aria-expanded', false); }
 }
 // Ligne de contrôle : state = ok | warn | bad | wait
 const check = (label, value, state='wait') => { const d = el('div','chk '+state); d.append(el('i'), el('span','',label), el('b','',value)); d.setAttribute('aria-label', `${label} : ${value}, ${({ ok:'bon', warn:'attention', bad:'ne va pas', wait:'en attente' })[state]}`); return d; };

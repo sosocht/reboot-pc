@@ -16,5 +16,6 @@ export const UPDATES = [
   'Pièces de portable sous cadenas et quêtes de PC fixes très abîmés',
   'Pièces de luxe : deux de plus dans chaque rayon Élite',
   'Trois parties enregistrées',
+  'Version téléphone',
 ];
 export const RELEASE = `L${UPDATES.length}`;
