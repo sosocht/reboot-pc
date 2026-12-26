@@ -23,6 +23,9 @@ Deux personnes, dont Sofian, qui joue. Réponds en français simple, en le tutoy
 - Personnages : inspirés seulement, jamais la photo d'une vraie personne ; noms neutres.
 - Contenu dans `js/data/`. Tiens `README.md` à jour.
 
+## Méthode
+Lis `reboot-pc/METHODE.md` : boucle développer → tester → regarder → critiquer → améliorer → vérifier, limites de performance, règles d'interface au téléphone. Priorité : téléphone irréprochable, Android modestes compris. Prends l'initiative de corriger une faiblesse que tu vois ; mesure avant d'accuser.
+
 ## Vérifier
 Dans `reboot-pc/` : `node --test --test-timeout=60000 tests/*.test.mjs` (139 tests), puis les essais de `tools/essais/` (README, « Vérifier »). Regarde les photos. Dis honnêtement ce qui n'a pas été testé.
 Dans le cloud, une fois par session, avant les essais 3D (jsdelivr y est bloqué) : `cd reboot-pc && npm i --no-save --no-package-lock three@0.187.0`. Sans carte graphique, tout est lent (environ 1 image par seconde) : `rayon.mjs` passe, `robot.mjs` dépasse 9 minutes.

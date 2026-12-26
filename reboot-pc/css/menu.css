@@ -17,7 +17,7 @@
 #menu .lead{margin-top:.9rem;font-size:1.05rem;line-height:1.4;color:var(--ink2);text-wrap:balance}
 #bPlay{margin-top:1.3rem;width:100%;min-height:3.7rem;font-size:1.25rem}
 #bPlay::before{content:"";width:.8em;height:.9em;background:currentColor;clip-path:polygon(8% 0,100% 50%,8% 100%)}
-#mSkin,#mView,#bKept{margin-top:.55rem}
+#mSkin,#mView,#bKept{margin-top:.55rem}#mSet{display:none}/* téléphone seulement : les réglages y sont rangés derrière ce bouton */
 #menu .panel{display:grid;grid-template-columns:1fr 1fr;column-gap:.55rem;align-content:start}
 #menu .panel>*{grid-column:1/-1}
 #menu .panel>#bCloseMenu{grid-column:auto} /* sinon la croix flotte loin du coin */
