@@ -1,0 +1,18 @@
+// Fabrique assets/packs/photos.js : la photo de chaque pièce, article et meuble, prise une bonne fois avec les vrais modèles 3D.
+// (Avant, le jeu les refaisait à chaque lancement : 26 s à la première ouverture du site sur un petit téléphone.)
+// À relancer quand un produit est ajouté ou que son modèle change : python3 tools/essais/chrome.py node tools/photos.mjs [id id…]   (sans id : ce qui manque ou a changé ; « tout » : tout refaire)
+// headless --disable-audio-output --no-sandbox REBOOT_MUET
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { CHROME, GPU, LIBRE, fichier, JEU } from './essais/commun.mjs'; import { ids, signature } from '../js/data/photos.js';
+if (!process.env.REBOOT_MUET) { console.error('à lancer par chrome.py'); process.exit(1); }
+const { chromium } = createRequire('/opt/')('playwright'), F = path.join(JEU,'assets/packs/photos.js'), M = { '.html':'text/html','.js':'text/javascript','.css':'text/css' }, vieux = fs.existsSync(F) ? (await import(F)) : { default:{}, SIGNES:{} }, P = { ...vieux.default }, S = { ...vieux.SIGNES };
+const dem = process.argv.slice(2), L = dem[0]==='tout' ? ids() : dem.length ? dem : ids().filter(id => !P[id] || S[id]!==signature(id)); for (const id of Object.keys(P)) if (!ids().includes(id)) { delete P[id]; delete S[id]; } console.log(L.length,'photos à prendre');
+const ecrire = () => { const t = ids().filter(id => P[id]); fs.writeFileSync(F,`// Fabriqué par tools/photos.mjs, ne pas modifier à la main\nexport default {\n${t.map(id => `${JSON.stringify(id)}:'${P[id]}'`).join(',\n')}\n};\nexport const SIGNES = ${JSON.stringify(Object.fromEntries(t.map(id => [id,S[id]])))};\n`); return t.length; };
+if (L.length) {
+  if (!fs.existsSync(F)) ecrire();
+  const b = await chromium.launch({ executablePath:CHROME, args:[...GPU,'--disable-audio-output','--mute-audio','--no-sandbox'] }), p = await b.newPage({ viewport:{ width:1100, height:700 } }); p.on('pageerror', e => console.log('ERR',e.message.slice(0,300)));
+  await p.route('**/*', r => { const u = r.request().url(); if (/^https:\/\/fonts\.(googleapis|gstatic)\.com/.test(u)) return r.continue(); /* les vraies polices : sinon les étiquettes sortent en police de secours */ if (!/jeu\.test|jsdelivr/.test(u)) return r.abort(); const f = fichier(u,JEU), ok = fs.existsSync(f) && fs.statSync(f).isFile(); return r.fulfill({ status:ok?200:404, headers:{ 'content-type':M[path.extname(f)]||'application/octet-stream', [LIBRE.name]:'*' }, body:ok?fs.readFileSync(f):'' }); });
+  await p.addInitScript(() => localStorage.setItem('reboot-pc.prefs','{"quality":"high"}')); await p.goto('https://jeu.test/',{ waitUntil:'commit' }); await p.waitForFunction(() => window.game?.mode==='menu',null,{ timeout:90000, polling:300 });
+  await p.evaluate(async () => { const g = game; g.renderer.setAnimationLoop(null); await g.need(); const P = ['700 40px "Barlow Condensed"','600 40px "Barlow Condensed"','500 16px Barlow','600 16px Barlow']; await Promise.all(P.map(f => document.fonts.load(f))); if (!P.every(f => [...document.fonts].some(x => x.status==='loaded' && f.includes(x.family.replace(/"/g,''))))) throw new Error('polices absentes : photos refusées'); const { studio3d } = await import('/js/ui/photo.js'); window.prendre = studio3d(g.renderer,() => g.studio(),() => g.env); });
+  let n = 0; for (const id of L) { P[id] = (await p.evaluate(id => prendre(id),id)).split(',')[1]; S[id] = signature(id); if (++n%10===0) { ecrire(); console.log(n,'/',L.length); } } await b.close();
+}
+console.log(ecrire(),'photos,',(fs.statSync(F).size/1048576).toFixed(2),'Mo'); process.exit(0);
