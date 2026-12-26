@@ -146,3 +146,5 @@ html.tactile #inspect aside{top:auto;left:.5rem;width:auto;height:52%}
 @media(prefers-reduced-motion:reduce){#tourne i{animation:none;rotate:-90deg}}
 /* petit téléphone : « En stock : 2 » se coupait en trois lignes */
 @media(max-width:720px){html.tactile #picker .optRow.buy .stock{padding-right:6.6rem;white-space:nowrap}}
+/* Android modeste : verre sans flou, un peu plus opaque pour rester lisible */
+html.modeste{--blur:none;--glass:linear-gradient(168deg,rgba(50,58,76,.86),rgba(22,26,36,.9) 46%,rgba(17,20,29,.93))}

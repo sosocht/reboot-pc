@@ -32,7 +32,9 @@ async function finer(t, name) {
 export const ready = onOne => { let n = 0; const all = pending; pending = []; return Promise.all(all.map(p => p.then(() => onOne?.(++n/all.length)))); };
 // Téléphone : textures réduites pour ménager la mémoire
 const small = matchMedia('(pointer:coarse)').matches || !!globalThis.document?.documentElement?.classList?.contains('tactile');
-function shrink(im, name) { const max = !small ? 1e9 : /^tex\/|av_|pp_/.test(name) ? 1024 : 512; if (im.width <= max) return im; const c = document.createElement('canvas'), k = max/im.width; c.width = max; c.height = Math.round(im.height*k); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im,0,0,c.width,c.height); return c; }
+// Android modeste (4 Go de mémoire ou moins, annoncés par Chrome ; les iPhone ne disent rien) : images deux fois plus petites, 330 Mo de textures en font moins de 100, et le système ne ferme plus l'appli
+export const modeste = small && (globalThis.navigator?.deviceMemory ?? 8) <= 4;
+function shrink(im, name) { const max = !small ? 1e9 : (/^tex\/|av_|pp_/.test(name) ? 1024 : 512)/(modeste ? 2 : 1); if (im.width <= max) return im; const c = document.createElement('canvas'), k = max/im.width; c.width = max; c.height = Math.round(im.height*k); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im,0,0,c.width,c.height); return c; }
 export function tex(name, { srgb=false, repeat=true, flip=false }={}) {
   const k = name+srgb+flip; if (texCache.has(k)) return texCache.get(k);
   const t = new THREE.Texture(); if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = flip; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
