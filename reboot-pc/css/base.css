@@ -64,7 +64,7 @@ kbd{display:inline-grid;place-items:center;min-width:1.75rem;height:1.75rem;padd
 .selBtn[aria-expanded=true]::after{rotate:225deg;translate:0 .08rem}
 /* la liste vit au-dessus de tout : aucune fenêtre qui défile ne la coupe. Coins concentriques : rayon de la liste moins sa marge */
 .selList{position:fixed;z-index:20;inset:auto;margin:0;padding:.35rem;border:0;border-radius:var(--r2);background:var(--solid);color:var(--ink);box-shadow:var(--edge),var(--drop);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column}
-.selList:not(:popover-open)[popover],.selList[hidden]{display:none}
+.selList[hidden]{display:none}
 .selList .selOpt{flex:none;justify-content:space-between;gap:1.5rem;min-height:var(--tap);padding:0 .8rem;border-radius:calc(var(--r2) - .35rem);background:none;box-shadow:none;white-space:nowrap;font-weight:520;color:var(--ink2);scale:none}
 .selList .selOpt:hover,.selList .selOpt:focus-visible{background:var(--lift);color:var(--ink)}.selList .selOpt:focus-visible{outline-offset:-.17rem}
 .selList .selOpt[aria-selected=true]{color:var(--ink);font-weight:640;background:var(--act-soft)}

@@ -197,7 +197,7 @@ export class Desk {
       const [state, cls] = o.job ? [this.busy(o),'']
         : o.state==='ready' ? [`Prêt. ${o.name} va passer.`,'ok'] : o.state==='drop' ? ['À récupérer au comptoir','todo']
         : pc && s.build===pc ? ['En cours sur ton établi',''] : pc && s.held===pc ? ['Dans tes mains',''] : pc && s.counter===pc ? ['Au comptoir','todo'] : pc && s.wip.includes(pc) ? ['Sur l’étagère des PC à finir','todo']
-        : pc ? [pc.tested ? 'Sur l’étagère' : 'Sur l’étagère, pas encore testé',''] : [build ? 'À monter' : 'À réparer','todo'];
+        : pc ? [pc.tested ? 'Sur l’étagère' : 'Sur l’étagère, pas encore testé',''] : [build ? 'À monter' : 'À réparer','todo dit'];
       // le prix en tête de carte : lisible sans faire défiler
       const cost = el('span','cash'); cost.append(el('small','',o.kind==='return' ? 'Sous garantie' : o.kind==='repair' ? 'Hors pièces neuves' : 'Prix convenu'), el('b','price',o.kind==='return' ? 'Gratuit' : eur(o.price)));
       top.append(cost, el('span',`state ${cls}`,state));

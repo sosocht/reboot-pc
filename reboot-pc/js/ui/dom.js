@@ -32,7 +32,7 @@ export function gameSelect(s) {
   const sync = () => { const t = s.options[s.selectedIndex]?.textContent ?? ''; txt.textContent = t; b.setAttribute('aria-label',`${name} : ${t}`); };
   const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value'); Object.defineProperty(s,'value',{ configurable:true, get() { return set.get.call(this); }, set(v) { set.set.call(this,v); sync(); } });
   s.addEventListener('change', sync); s.hidden = true; s.replaceWith(box); b.append(txt); box.append(s,b,l);
-  const me = { box, close(back) { if (open===me) open = null; if (l.matches(':popover-open')) l.hidePopover(); l.hidden = true; b.setAttribute('aria-expanded','false'); if (back) b.focus({ preventScroll:true }); },
+  const me = { box, close(back) { if (open===me) open = null; try { l.hidePopover?.(); } catch {} /* déjà fermé ; un vieux navigateur ne connaît pas popover */ l.hidden = true; b.setAttribute('aria-expanded','false'); if (back) b.focus({ preventScroll:true }); },
     key(e) {
       if (!box.isConnected) { open = null; return; } if (e.code==='Tab') { me.close(true); return; }
       e.stopImmediatePropagation(); const all = [...l.children], i = all.indexOf(document.activeElement);
