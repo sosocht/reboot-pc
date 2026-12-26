@@ -60,7 +60,7 @@ export function initAudio(ctx, later) {
 // Contexte et réponse du garage fabriqués avant le premier « Jouer » ; rend le contexte, ou null si le son est déjà allumé
 export function prepareAudio() { if (ac) return null; initAudio(undefined, true); return ac; }
 // Un bruit de fond calculé à l'avance (un par appel)
-export function prepareBed(name) { if (ac) bed(name); }
+export async function prepareBed(name) { if (!ac || beds[name]) return; for (const _ of bedWork(name)) await new Promise(f => setTimeout(f,16)); } // une couche à la fois : jamais plus d'un court instant figé
 export const bus = () => idle ? {} : { ac, master:mix, room:send };
 export function setVolume(v) { volume = v; if (out) out.gain.setTargetAtTime(v, ac.currentTime, .05); }
 export const setFloor = kind => floor = kind || 'concrete';
@@ -244,10 +244,10 @@ export const sfx = {
 
 // ---------- Boucles : ventilateurs pendant un test, bombe d'air, et le fond du garage
 // Une longueur de bruit calculée une fois, refermée sur elle-même sans raccord audible
-function bed(name) {
-  if (beds[name]) return beds[name];
-  const d = name === 'street' ? 7 : 3.2, x = .25, b = sec(d+x), load = name === 'load', tones = [];
-  const noise = o => nz(b, { dur:d+x, tau:99, ...o });
+function bed(name) { if (!beds[name]) for (const _ of bedWork(name)); return beds[name]; }
+function* bedWork(name) {
+  const d = name === 'street' ? 7 : 3.2, x = .25, b = sec(d+x), load = name === 'load', tones = [], N = [], C = ac;
+  const noise = o => N.push(o);
   if (name === 'blow') { // air comprimé : souffle aigu turbulent
     noise({ g:1, f:3200, q:.6, rough:.45, step:.02 }); noise({ g:1.1, f:5600, q:1.8, rough:.55, step:.031 }); noise({ g:.7, f:900, q:.7, rough:.5, step:.05 });
   } else if (name === 'street') { // la ville : grondement, roulement lointain, un peu d'air
@@ -262,12 +262,13 @@ function bed(name) {
     noise({ g:1, f:load ? 1500 : 760, type:'lp', rough:.12, step:.09 }); noise({ g:load ? .9 : .7, f:load ? 760 : 420, q:.8, rough:.1, step:.13 });
     const f = load ? 312.5 : 212.5; tones.push([f,.05],[f*2+1.25,.022],[100,.035]); // nombre entier de périodes sur la boucle
   }
+  for (const o of N) { nz(b, { dur:d+x, tau:99, ...o }); yield; if (ac!==C || beds[name]) return; /* son relancé, ou déjà fait entre-temps */ }
   const n = sec(d).length, nx = b.length-n, o = new Float32Array(n); o.set(b.subarray(0, n));
   for (let i=0;i<nx;i++) { const k = i/nx; o[i] = b[i]*Math.sqrt(k) + b[n+i]*Math.sqrt(1-k); }
   for (const [f,g] of tones) wave(o, { dur:d, f:Math.round(f*d)/d, g, a:.0001, rel:.0001, tau:999 });
   let e = 0; for (const v of o) e += v*v; const k = .2/Math.sqrt(e/n || 1); // même niveau moyen pour toutes
   const buf = ac.createBuffer(1, n, ac.sampleRate), c = buf.getChannelData(0); for (let i=0;i<n;i++) c[i] = Math.max(-.95, Math.min(.95, o[i]*k));
-  return beds[name] = buf;
+  beds[name] = buf;
 }
 export function loop(name, on, g=.1) {
   if (!ac || idle) return;
@@ -287,11 +288,13 @@ export function loop(name, on, g=.1) {
 }
 
 // Fond du garage, très discret. open : rideau ouvert (0 fermé) ; neon : éclat des vieux tubes ; pcs : nombre de PC allumés
-let amb = null, carAt = 0;
+let amb = null, carAt = 0, vient = false;
 export function ambient({ open=0, neon=0, pcs=0 }={}) {
   if (!ac || idle) return;
   const now = ac.currentTime;
   if (!amb) {
+    // « Jouer » touché avant que le fond soit calculé : il arrive en douceur un peu après, au lieu de figer l'image (0,8 s sur un petit téléphone)
+    const L = ['street','tube','pcs']; if (!L.every(n => beds[n])) { if (!vient) { vient = true; (async () => { for (const n of L) await prepareBed(n); })().finally(() => vient = false); } return; }
     const layer = (name, filter) => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = bed(name); s.loop = true; g.gain.value = 0; let last = s, f = null; if (filter) { f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 330; f.Q.value = .5; s.connect(f); last = f; } last.connect(g).connect(hum); s.start(now, R()*s.buffer.duration); return { s, g, f, v:-1 }; };
     amb = { street:layer('street', true), tube:layer('tube'), pcs:layer('pcs') }; carAt = now + rnd(6,14);
   }

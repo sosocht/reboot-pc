@@ -180,7 +180,7 @@ class Game {
   async warmUp() {
     const next = () => new Promise(f => setTimeout(f,60));
     try {
-      const ac = prepareAudio(); if (ac) { for (const n of ['street','tube','pcs','fan','load','blow']) { await next(); prepareBed(n); } prepareRadio(ac, this.state.radio.st); }
+      const ac = prepareAudio(); if (ac) { for (const n of ['street','tube','pcs','fan','load','blow']) { await next(); await prepareBed(n); } prepareRadio(ac, this.state.radio.st); }
       for (const brand of new Set([...Object.values(CATALOG),...Object.values(GOODS)].map(p => p.brand))) { await next(); logoURL(brand); logoURL(brand,{ onDark:true }); }
     } catch (e) { console.warn(e); }
   }
