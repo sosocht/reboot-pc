@@ -60,7 +60,7 @@ let reg = null, had = false;
 const free = () => window.game?.mode==='menu' && !$('menu').classList.contains('pause') && !$('menu').hidden, swap = () => { if (reg?.waiting && had && free()) reg.waiting.postMessage('go'); };
 async function worker() {
   const sw = navigator.serviceWorker; if (!sw || !window.caches) return; had = !!sw.controller; let done = false;
-  sw.addEventListener('controllerchange', () => { if (had && !done) { done = true; location.reload(); } });
+  sw.addEventListener('controllerchange', () => { if (!had) had = true; /* première fois : il prend juste la page en main */ else if (!done) { done = true; location.reload(); } });
   reg = await sw.register('sw.js',{ updateViaCache:'none' }); if (had && reg.waiting) { reg.waiting.postMessage('go'); await new Promise(f => setTimeout(f,4000)); }
   setInterval(swap,2500); addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
 }
