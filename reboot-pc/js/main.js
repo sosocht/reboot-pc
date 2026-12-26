@@ -41,6 +41,7 @@ import { Radio, prepare as prepareRadio } from './core/radio.js';
 import { RadioPanel } from './ui/radio.js';
 import { Desk } from './ui/desk.js';
 import { SkinScreen } from './ui/skin.js';
+import { calmDoigt } from './ui/cart.js';
 import { Dialogs } from './ui/dialogs.js';
 import { dress, warm as warmLooks, PRESETS } from './player/looks.js';
 import { SaveStore, choose, follows, former, begun, games, gidOf, roomFor, same, SLOTS } from './core/save.js';
@@ -256,7 +257,7 @@ class Game {
   // On laisse d'abord au compte le temps de répondre : jamais une ancienne copie, jamais une partie neuve par erreur
   async start() { if (!this.asked && this.store.waits()) { const b = $('bPlay'), was = this.state; if (b.disabled) return; b.disabled = true; b.textContent = 'Recherche de ta partie…'; await Promise.race([this.cloud, new Promise(f => setTimeout(f,8000))]); b.disabled = false; if (!$('menu').hidden) this.menu(this.paused ? 'pause' : 'title'); if (this.state !== was) return; /* on montre quelle partie on reprend */ } this.play(); }
   pause() { if (this.mode==='place') this.placer.cancel(); if (!['world','bench'].includes(this.mode)) return; this.input.unlock(); if (this.radio.on) this.radio.set(true, this.radio.st, 0); /* muette, mais le morceau continue : on ne retombe pas sur un autre à chaque reprise */ this.mode = 'menu'; this.saveNow(); this.menu('pause'); if (this.player.blend !== (this.player.view==='fp' ? 0 : 1)) this.settle(); }
-  ask(txt, a, fa, b, fb) { this.pause(); /* en jeu : sinon rendre la souris ouvrait le menu par-dessus le message */ this.input.unlock(); $('confText').textContent = typo(txt); $('confYes').textContent = a; $('confNo').textContent = b; $('confYes').onclick = () => { show($('confirm'),false); fa(); }; $('confNo').onclick = () => { show($('confirm'),false); fb?.(); }; show($('confirm'),true); /* Entrée répond oui, une fois la touche en cours relâchée */ setTimeout(() => { if (!$('confirm').hidden) $('confYes').focus({ preventScroll:true }); }); }
+  ask(txt, a, fa, b, fb) { this.pause(); /* en jeu : sinon rendre la souris ouvrait le menu par-dessus le message */ this.input.unlock(); $('confText').textContent = typo(txt); $('confYes').textContent = a; $('confNo').textContent = b; $('confYes').onclick = () => { calmDoigt(); /* au doigt, un double toucher agissait aussi sur ce qu’il y a dessous */ show($('confirm'),false); fa(); }; $('confNo').onclick = () => { show($('confirm'),false); fb?.(); }; show($('confirm'),true); /* Entrée répond oui, une fois la touche en cours relâchée */ setTimeout(() => { if (!$('confirm').hidden) $('confYes').focus({ preventScroll:true }); }); }
   touchUi() { document.body.classList.toggle('touch', this.input.touch); }
   viewLabel() { const t = this.player.view==='fp' ? 'Vue : 1re' : 'Vue : 3e'; $('bViewT').textContent = $('mViewT').textContent = t; }
   toggleView() { const p = this.player; if (p.cine) return; /* scène du grand nettoyage : sa caméra est imposée */ p.setView(p.view==='fp'?'tp':'fp'); this.viewLabel(); this.state.tips.view = 1; sfx.tap(); this.saveNow();
