@@ -1,5 +1,5 @@
 // Interface : n'affiche que ce qu'on lui donne, ne contient aucune règle du jeu.
-import { $, show, el, eur, typo, rem } from './dom.js';
+import { $, show, el, eur, typo, rem, gameSelect } from './dom.js';
 import { listUI } from './list.js';
 import { trayUI } from './tray.js';
 import { MAX } from '../shop/orders.js';
@@ -14,8 +14,9 @@ export class UI {
   constructor() {
     this.spotEls = new Map(); this.cur = [];
     layout();
+    for (const s of $('menu').querySelectorAll('select')) gameSelect(s);
     // Le jeu n'écoute pas le clavier des champs : après un réglage de la pause, Échap doit encore reprendre
-    for (const f of $('menu').querySelectorAll('input,select')) f.addEventListener('keydown', e => { if (e.key==='Escape' && !$('bCloseMenu').hidden) $('bCloseMenu').click(); });
+    for (const f of $('menu').querySelectorAll('input')) f.addEventListener('keydown', e => { if (e.key==='Escape' && !$('bCloseMenu').hidden) $('bCloseMenu').click(); });
   }
   // Étape réussie (won) : la carte le montre un instant, coche verte et barre pleine, puis passe à la suite
   goal(txt, k, n, won) {

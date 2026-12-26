@@ -1,5 +1,5 @@
 // Listes de pièces (stock, choix à l’établi, ordinateur) et panneau du stock. Méthodes ajoutées à UI par ui.js.
-import { $, show, el, eur, focusMark, refocus } from './dom.js';
+import { $, show, el, eur, focusMark, refocus, gameSelect } from './dom.js';
 import { cartBar, cartView, stepper, label } from './cart.js';
 import { CATALOG, SLOT_INFO, isCase } from '../data/catalog.js';
 import * as O from '../shop/orders.js';
@@ -39,7 +39,7 @@ export function cmpPanel(s, ids, cur, o) {
     v.forEach((q,i) => { const other = v[1-i], best = way && q!==other && (q>other)===(way>0), c = el('span',`cmpVal${best?' best':''}`), diff = q-other; c.append(el('b','',write(q))); if (i===1 && way && diff && typeof q==='number') c.append(el('em',best?'up':'down',`${diff>0?'+':'−'}${k==='perf' ? Math.abs(Math.round(q*100)-Math.round(other*100)) : write(Math.abs(diff))}`)); grid.append(c); });
   }
   grid.append(el('span','cmpName','En stock')); ids.forEach(id => { const n = isCase(id) ? s.cases.filter(q => q===id).length : s.stock[id]||0; grid.append(el('span','cmpVal',String(n))); });
-  grid.append(el('span')); ids.forEach(id => { const cell = el('div','cmpBuy'), draw = () => { if (s.cart[id]) return cell.replaceChildren(stepper(s,id,() => { draw(); o.changed(); })); const b = el('button','main','Ajouter'); b.type = 'button'; b.onclick = () => { O.addCart(s,id); draw(); o.changed(); cell.querySelector('button')?.focus(); }; cell.replaceChildren(b); }; draw(); grid.append(cell); });
+  grid.append(el('span','cmpBuy')); /* le bandeau collé couvre toute la largeur : des lignes passaient à côté des boutons */ ids.forEach(id => { const cell = el('div','cmpBuy'), draw = () => { if (s.cart[id]) return cell.replaceChildren(stepper(s,id,() => { draw(); o.changed(); })); const b = el('button','main','Ajouter'); b.type = 'button'; b.onclick = () => { O.addCart(s,id); draw(); o.changed(); cell.querySelector('button')?.focus(); }; cell.replaceChildren(b); }; draw(); grid.append(cell); });
   panel.append(head, grid); return panel;
 }
 
@@ -127,20 +127,20 @@ export const listUI = {
       const guest = i => i.cat!==st.cat && opt.sets?.[st.cat]?.has(i.id) && !['mine','need'].includes(st.cat); if (cats.length) L = [...L.filter(i => !guest(i)), ...L.filter(guest)];
       // la pièce du client reste en tête, quel que soit le tri
       if (st.sort!=='fit') L = [...L.filter(own), ...L.filter(i => !own(i))];
-      const had = tools.contains(document.activeElement) && document.activeElement.tagName;
+      const a0 = document.activeElement, had = tools.contains(a0) && (a0.closest('.sel') ? 'SELECT' : a0.tagName);
       for (const c of [...tools.children]) if (c!==find) c.remove(); let chips = null;
       if (cats.length) { chips = el('div','chips'); for (const [k,l] of [['all','Tout'],...cats]) { const b = el('button',st.cat===k?'on':'',l); if (opt.counts) b.append(el('small','',String(k==='all' ? items.length : k==='mine' ? sum(items.filter(i => inCat(i,k))) : items.filter(i => inCat(i,k)).length))); b.type = 'button'; if (words.length && k!=='all' && !items.some(i => inCat(i,k))) b.classList.add('none'); b.setAttribute('aria-pressed',st.cat===k); b.onclick = () => { st.cat = k; st.sub = 'all'; draw(); box.scrollTop = 0; }; chips.append(b); } tools.append(chips);
         const next = el('button','chipNext'); next.type = 'button'; next.hidden = true; next.onclick = () => { chips.scrollLeft = chips.classList.contains('more-r') ? chips.scrollLeft+chips.clientWidth*.7 : 0; fade(chips); }; /* réponse immédiate, flèche à jour */ tools.append(next);
         chips.onscroll = () => fade(chips); chips.addEventListener('wheel', e => { if (chips.scrollWidth <= chips.clientWidth) return; e.preventDefault(); chips.scrollLeft += e.deltaX+e.deltaY; }, { passive:false }); }
       if (all.length > 1) { const s = el('select','sort'); s.setAttribute('aria-label','Trier'); const first = opt.first ? 'Les tiens d’abord' : all.some(i=>i.fit) ? 'Compatibles' : 'Par défaut';
-        for (const [k,l] of [['fit',first],['recent','Récent'],['cheap','Moins cher'],['dear','Plus cher'],['perf','Puissance']]) { const o = el('option','',l); o.value = k; s.append(o); } s.value = st.sort; s.onchange = () => { st.sort = s.value; draw(); box.scrollTop = 0; }; /* le jeu ignore les touches d'un menu : sans ça, Échap ne fermait plus le panneau */ s.onkeydown = e => { if (e.key==='Escape' && box.id==='pickList') { e.preventDefault(); e.stopPropagation(); $('pickClose').click(); } }; if (find) find.after(s); else tools.append(s); }
+        for (const [k,l] of [['fit',first],['recent','Récent'],['cheap','Moins cher'],['dear','Plus cher'],['perf','Puissance']]) { const o = el('option','',l); o.value = k; s.append(o); } s.value = st.sort; s.onchange = () => { st.sort = s.value; draw(); box.scrollTop = 0; }; if (find) find.after(s); else tools.append(s); gameSelect(s); }
       show(tools, tools.children.length>0);
       // « Tout » : un titre par rayon, pour s'y retrouver d'un coup d'œil
       const groups = cats.length>1 && (st.cat==='all' || st.cat==='mine' && within.length>1 && st.sub==='all') && (st.sort==='fit' || st.sort==='perf') && !opt.first; if (groups) L = [...L].sort((a,b) => kind(a)-kind(b));
       box.replaceChildren(); let last = null;
       if (within.length) { const S = el('div','chips subs'); for (const [k,l] of [['all','Tout'],...within]) { const b = el('button',st.sub===k?'on':'',l); b.type = 'button'; b.append(el('small','',String(many(k==='all' ? base : base.filter(i => inCat(i,k)))))); b.setAttribute('aria-pressed',st.sub===k); b.onclick = () => { st.sub = k; draw(); box.querySelector('.subs .on')?.focus({ preventScroll:true }); }; S.append(b); } box.append(S); } for (const it of L) { if (groups && it.cat!==last) { last = it.cat; const name = cats.find(c => c[0]===last)?.[1]; if (name) { const h = el('h3','secHead',name); h.append(el('small','',String(st.cat==='mine' ? sum(L.filter(x => x.cat===last)) : L.filter(x => x.cat===last).length))); box.append(h); } } if (last!=='guest' && cats.length && guest(it)) { last = 'guest'; const h = el('h3','secHead','Pour PC portable'); h.append(el('small','',String(L.filter(guest).length))); box.append(h); } box.append(this.row(it, cb, look, { ...opt, alone:solo, owned:st.cat==='mine' })); } if (!L.length) box.append(el('p','empty',words.length ? `Rien pour «\u00a0${st.q.trim()}\u00a0»${st.cat==='all' ? '' : ' dans ce rayon'}.` : opt.empties?.[st.cat]||opt.empty||'Rien ici pour l’instant.'));
       if (chips) { const on = chips.querySelector('.on'); if (chips.clientWidth) { const a = on.getBoundingClientRect(), c = chips.getBoundingClientRect(); if (a.right > c.right || a.left < c.left) chips.scrollLeft += a.left-c.left-(c.width-a.width)/2; fade(chips); } else requestAnimationFrame(() => fade(chips)); }
-      if (had && had!=='INPUT') tools.querySelector(had==='SELECT'?'select':'.on')?.focus({ preventScroll:true }); opt.onDraw?.(st.cat);
+      if (had && had!=='INPUT') tools.querySelector(had==='SELECT'?'.selBtn':'.on')?.focus({ preventScroll:true }); opt.onDraw?.(st.cat);
     }; draw();
   },
   // Une vignette : image, nom, deux caractéristiques, prix et compatibilité. Toute la surface est cliquable.

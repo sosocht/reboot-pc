@@ -2,6 +2,7 @@
 #inspect{position:fixed;inset:0;z-index:6;pointer-events:none}
 .inspecting #bench,.inspecting #hud,.inspecting #say{display:none!important}
 .insTop{position:absolute;top:1rem;left:1rem;display:flex;gap:.35rem;padding:.35rem;border-radius:var(--pill);pointer-events:auto}
+.glass.s.insTop{border-radius:var(--pill)}/* des boutons ronds dans une boîte moins ronde : les coins ne s’épousaient pas */
 
 #inspect aside{animation:pop var(--slow) var(--in);position:absolute;top:1rem;right:1rem;bottom:1rem;width:min(24rem,32vw);min-width:19rem;display:flex;flex-direction:column;gap:1rem;padding:1.4rem 1.4rem 1.2rem;pointer-events:auto}
 #insBack.x{position:absolute;top:.9rem;right:.9rem;z-index:1}
