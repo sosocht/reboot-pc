@@ -108,7 +108,8 @@ export class Ambience {
   dress(views=this.views) {
     this.views = views;
     const { g } = this, u = k => g[k].userData.kind; define(g.mWall,'VIEUX',u('mWall')==='wall_old'); define(g.mFloor,'VIEUX',u('mFloor')==='floor_old');
-    for (const n in g.sec) if (n!=='street') g.sec[n].traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) if (m.isMeshStandardMaterial) define(m,'PIECE',true); });
+    for (const n in g.sec) if (n!=='street') g.sec[n].traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) { if (m.isMeshStandardMaterial) define(m,'PIECE',true); } });
+    g.root.traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) if (m.transparent && m.side===THREE.DoubleSide && m.blending===THREE.NormalBlending) m.forceSinglePass = true; }); /* crasse, toiles, abat-jour : dessinés deux fois, et leur programme recherché à chaque passe (16 par image au magasin) */
     for (const v of Object.values(views||{})) v.traverse(o => { if (o.isMesh && o.material?.isMeshStandardMaterial) define(o.material,'PIECE',true); });
     // le showroom a sa propre image : borne, enseigne et rampe s'y reflètent à leur place
     const poli = POLI[u('mFloor')], { room } = g.sec; define(g.mFloor,'VERNI',!!poli); if (poli) { [g.mFloor.roughness,g.mFloor.defines.VERNI] = poli; g.mFloor.needsUpdate = true; } if (u('mFloor')==='floor_marble') g.mFloor.color.set('#a5a7ad'); /* marbre blanc, sans crème */ this.jete?.forEach(m => m.dispose()); this.jete = this.dup; /* jetées au tour d’après : sinon leur programme part avec elles et se recompile d’un bloc */ this.dup = []; this.salle = !!room?.visible;

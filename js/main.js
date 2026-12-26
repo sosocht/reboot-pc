@@ -7,7 +7,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Inspector } from './ui/inspect.js';
-import { makePhotos, photos, photosLa } from './ui/photo.js';
+import { makePhotos, photos, reves } from './ui/photo.js';
 import { DreamRoom } from './ui/dream.js';
 import { dreamWall } from './world/dreamwall.js';
 import { boxArt } from './assembly/art.js';
@@ -62,6 +62,7 @@ const voile = () => { const s = new THREE.Scene(), m = new THREE.Mesh(new THREE.
 const coarse = document.documentElement.classList.contains('tactile'), reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
 // Boîte dont seule la face avant a une image : cinq faces unies d'un coup, puis l'image
 const carton = (w,h,d) => { const g = new THREE.BoxGeometry(w,h,d), I = [...g.index.array]; g.setIndex([...I.slice(0,24),...I.slice(30),...I.slice(24,30)]); g.clearGroups(); g.addGroup(0,30,0); g.addGroup(30,6,1); return g; };
+const VIDE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#'; // place d'une photo pas encore arrivée ; son nom suit, pour la compléter
 class Game {
   async boot() {
     this.ui = new UI(); this.ui.state = () => this.state; this.store = new SaveStore(); this.store.onStatus = () => this.state && this.saveLabel(); this.store.onOther = (s, at) => this.state && this.other(s, at); this.prefs = { quality:'auto', sens:1, vol:.7, ...this.store.prefs() }; this.mode = 'load'; this.near = null; this.time = 0;
@@ -74,7 +75,7 @@ class Game {
     this.M = await makeMaterials(step); this.makeThumbs(); await step();
     if (modeste) document.documentElement.classList.add('modeste'); const q = this.q = this.debut(); this.low = coarse || this.prefs.quality==='low'; this.garage = new Garage(this.scene, this.M, { shadows:q.shadows, shadowSize:coarse?1024:2048 }); this.monitor = new Monitor(this.scene, BENCH.screen); await step();
     this.input = new Input(canvas); this.input.sens = this.prefs.sens; this.player = new Player(this.scene, this.camera, this.input, this.garage.colliders, reduced); this.bench = new Bench(this); this.shop = new Shop(this); this.player.route = (...a) => this.shop.nav.path(...a); this.placer = new Placer(this); this.dlg = new Dialogs(this); this.desk = new Desk(this); this.radio = new Radio(); this.radioP = new RadioPanel(this);
-    this.inspect = new Inspector(this); this.dream = new DreamRoom(this); this.cadres = []; this.wall = dreamWall((i,w,h) => coarse ? this.cadre0(i,w,h) : this.dream.photo(this.renderer,i,w,h)); /* téléphone : cadres noirs (le mur n’est pas dans la vue du titre), photos prises ensuite */ this.scene.add(this.wall.g); this.skin = new SkinScreen(this); this.radio3d = radioModel(this.M); this.radio3d.position.set(.74,BENCH.y,-3.24); this.radio3d.rotation.y = -.35; this.scene.add(this.radio3d); this.stockProps(); this.amb = new Ambience(r, this.scene, this.garage, env); this.post(); this.applyQuality(); this.wire(); this.touchUi(); await ready(k => $('loadBar').style.width = `${50+k*50}%`); addEventListener('resize', () => this.resize()); this.resize(); this.watchDensity();
+    this.inspect = new Inspector(this); this.dream = new DreamRoom(this); this.wall = dreamWall(); this.scene.add(this.wall.g); this.skin = new SkinScreen(this); this.radio3d = radioModel(this.M); this.radio3d.position.set(.74,BENCH.y,-3.24); this.radio3d.rotation.y = -.35; this.scene.add(this.radio3d); this.stockProps(); this.amb = new Ambience(r, this.scene, this.garage, env); this.post(); this.applyQuality(); this.wire(); this.touchUi(); await ready(k => $('loadBar').style.width = `${50+k*35}%`); addEventListener('resize', () => this.resize()); this.resize(); this.watchDensity();
     canvas.addEventListener('webglcontextlost', () => { this.saveNow(); this.store.push(); this.lost = true; this.input.unlock(); this.askLost(); }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; show($('confirm'),false); const old = this.env; this.env = new THREE.PMREMGenerator(r).fromEquirectangular(envTexture()).texture; /* les reflets vivent dans la carte graphique : à refaire */ for (const s of [this.scene,this.inspect.scene,this.dream.scene,this.skin.scene]) if (s?.environment===old) s.environment = this.env; this.amb.reset(this.env); this.applyQuality(); });
     setVolume(this.prefs.vol); this.load(this.store.local() || newState()); await this.premiere(); this.mode = 'menu'; this.menu('title'); for (const e of document.querySelectorAll('.info .rel')) e.textContent = RELEASE;
     $('loading').classList.add('gone'); setTimeout(() => $('loading').remove(), 700); this.clock = performance.now(); r.setAnimationLoop(t => this.tick(t));
@@ -84,7 +85,7 @@ class Game {
   // Avant la première image : les programmes de la carte graphique sont préparés à côté (l'écran de chargement vit), puis les reflets de la pièce. Sans cela, la première image bloquait tout
   async premiere() {
     const r = this.renderer, a = this.amb, pret = async (cam, cible) => { r.setRenderTarget(cible); const p = r.compileAsync(this.scene, cam); r.setRenderTarget(null); await Promise.race([p, new Promise(f => setTimeout(f,15000))]); };
-    try { this.garage.update(0,0); await pret(a.in.c.children[0], a.in.rt); a.tick(0, () => this.movers(), true, this.decoViews); await pret(this.camera, this.q.post ? this.composer.readBuffer : null); } catch (e) { console.warn(e); r.setRenderTarget(null); }
+    try { this.garage.update(0,0); await pret(a.in.c.children[0], a.in.rt); $('loadBar').style.width = '93%'; a.tick(0, () => this.movers(), true, this.decoViews); await pret(this.camera, this.q.post ? this.composer.readBuffer : null); } catch (e) { console.warn(e); r.setRenderTarget(null); }
   }
   hot() { const h = window.claude?.hot; if (!h) return; try { h.snapshot(() => ({ on:this.mode!=='menu' })); h.ready?.(d => { if (d?.on) this.start(); }); } catch {} }
   // Réponse du compte : cet appareil suit s'il est en retard, sinon il envoie ce que le compte n'a pas encore
@@ -147,23 +148,16 @@ class Game {
   // Derrière l'écran titre : ceux qu'on voit tout de suite, puis tout le monde, les photos du catalogue et les matières en pleine qualité
   async behind() {
     const calm = n => new Promise(f => setTimeout(f,this.mode==='menu' ? n : n*5)), soon = n => new Promise(f => setTimeout(f,n));
-    const repos = async () => { await calm(20); while (coarse && this.mode!=='menu' && performance.now()-(this.touched||0) < 1500) await soon(500); }; // téléphone, en jeu : une photo fige l’image, seulement quand les doigts sont au repos
-    setTimeout(() => this.warmUp(),300); await this.need(); if (this.aHabiller) await warmLooks([this.state.skin],{ av:this.player.avatar }).catch(e => console.warn(e)); this.dress(); this.cartons(); const tous = folk(), fin = soon(900).then(() => sharpen(() => calm(30)));
-    await soon(600); await this.warmShaders(); await this.warmWall(repos); await tous; await this.shop.prepare(); await this.warmSkin(); await this.desk.prepare(); await fin;
-  }
-  // Téléphone : les cinq photos du mur de rêve (1,5 s de calcul), après le titre et une par une
-  cadre0(i, w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; this.cadres.push([i,c]); return c; }
-  async warmWall(pause) {
-    try {
-      const r = this.renderer;
-      while (this.cadres.length) { await pause(); const [j,k] = this.cadres[0], d = this.dream.load(j); r.setRenderTarget(this.dream.chain(r,k.width,k.height,1).readBuffer); const pret = r.compileAsync(d.obj,this.dream.cam,this.dream.scene); r.setRenderTarget(null); await pret; /* matières prêtes d’abord : la photo ne fige pas l’image */ await this.photo(() => { if (this.dream.open) return; /* sa vue montre ces mêmes PC */ const [i,c] = this.cadres.shift(), pr = r.getPixelRatio(), v = r.getSize(new THREE.Vector2()); c.getContext('2d').drawImage(this.dream.photo(r,i,c.width,c.height),0,0); r.setPixelRatio(pr); r.setSize(v.x,v.y,false); this.wall.g.traverse(o => { if (o.material?.map?.image===c) o.material.map.needsUpdate = true; }); if (!this.cadres.length) this.amb.sig = ''; /* reflets refaits avec les photos */ }); }
-    } catch (e) { console.warn(e); }
+    setTimeout(() => this.warmUp(),300); this.habille = (async () => { await this.need(); if (this.aHabiller) await warmLooks([this.state.skin],{ av:this.player.avatar }).catch(e => console.warn(e)); this.dress(); })(); await this.habille; this.photograph(); const tous = calm(400).then(folk) /* les corps des clients pèsent : pas pendant que « Jouer » répond */, fin = soon(900).then(() => sharpen(() => calm(30)));
+    await soon(this.mode==='menu' ? 600 : 2500); /* « Jouer » déjà touché : les premiers pas d’abord */ await this.warmShaders(); await tous; await this.shop.prepare(); await this.warmSkin(); await this.desk.prepare(); await fin;
   }
   // Toi et ton équipe : ces corps-là doivent être arrivés avant de jouer
   cast() { const s = this.state; return [s.skin?.who,...s.team.map(t => ROLES[t.role]?.skin.who)]; }
-  need() { return Promise.all([...this.cast().map(person),photos()]); }
-  get pret() { return photosLa() && this.cast().every(here); }
-  dress() { if (this.aHabiller && here(this.state.skin?.who)) { this.aHabiller = false; this.applySkin(); } if (!this.nus || !this.pret) return; this.nus = false; this.applySkin(); this.shop.team.reset(); for (const d of this.state.deco) if (d.items) this.showItems(d); /* les photos des articles viennent d’arriver */ }
+  need() { return Promise.all(this.cast().map(person)); }
+  get pret() { return this.cast().every(here); }
+  // Les photos du catalogue n'ont pas à retenir « Jouer » : ce qui les attendait est complété à leur arrivée
+  async photograph() { await photos(); this.cartons(); this.wall.fill(await reves()); this.amb.sig = ''; /* reflets refaits avec elles */ for (const d of this.state.deco) if (d.items) this.showItems(d); for (const i of document.querySelectorAll('img[src^="data:image/gif"]')) i.src = this.thumbs[i.src.split('#')[1]] || i.src; this.stillT = undefined; }
+  dress() { if (this.aHabiller && here(this.state.skin?.who)) { this.aHabiller = false; this.applySkin(); } if (!this.nus || !this.pret) return; this.nus = false; this.applySkin(); this.shop.team.reset(); }
   // Matières préparées en douce après le menu : pas d'à-coup à la première ouverture de l'établi, de la vue rapprochée ou du personnage
   async warmShaders() {
     const r = this.renderer, make = (o, cam, scene, target=null) => { r.setRenderTarget(target); const p = r.compileAsync(o, cam, scene); r.setRenderTarget(null); return p; };
@@ -180,7 +174,7 @@ class Game {
   async warmUp() {
     const next = () => new Promise(f => setTimeout(f,60));
     try {
-      const ac = prepareAudio(); if (ac) { for (const n of ['street','tube','pcs','fan','load','blow']) { await next(); prepareBed(n); } prepareRadio(ac, this.state.radio.st); }
+      const ac = prepareAudio(); if (ac) { for (const n of ['street','tube','pcs','fan','load','blow']) { await next(); await prepareBed(n); } prepareRadio(ac, this.state.radio.st); }
       for (const brand of new Set([...Object.values(CATALOG),...Object.values(GOODS)].map(p => p.brand))) { await next(); logoURL(brand); logoURL(brand,{ onDark:true }); }
     } catch (e) { console.warn(e); }
   }
@@ -194,9 +188,9 @@ class Game {
   // Photo prise dans un coin du canvas, au début de la prochaine image
   photo(f) { return new Promise((ok,no) => (this.poses ??= []).push(() => { try { f(); ok(); } catch (e) { no(e); } })); }
   makeThumbs() { Object.assign(this, makePhotos(this.renderer, () => this.studio(), () => this.env, () => { this.stillT = undefined; })); }
-  thumb(id) { return this.thumbs[id]; }
+  thumb(id) { return this.thumbs[id] || VIDE+id; }
   goodsPic(id) { return this.pics[id]; }
-  item(id) { const p = CATALOG[id] || GOODS[id]; return { id, thumb:this.thumbs[id] || this.pics[id], logo:logoURL(p.brand), brand:p.brand, name:p.name, spec:p.spec, price:p.buy, cat:p.slot || 'goods', perf:p.fps || p.perf*100 || p.watts || p.cools || p.gb || p.maxGpu || 0 }; }
+  item(id) { const p = CATALOG[id] || GOODS[id]; return { id, thumb:this.thumb(id), logo:logoURL(p.brand), brand:p.brand, name:p.name, spec:p.spec, price:p.buy, cat:p.slot || 'goods', perf:p.fps || p.perf*100 || p.watts || p.cools || p.gb || p.maxGpu || 0 }; }
   adviseFor(id) { const b = this.state?.build, p = CATALOG[id]; return b && p ? R.advise(b,id) : null; }
   // Rayonnage de gauche : le vrai stock du joueur, un carton par pièce (photo + logo). On en prend une, son carton part ; les autres ne bougent pas
   stockProps() { this.packs = { gpu:[.31,.2,.1], motherboard:[.27,.24,.07], case:[0,0,0], cpu:[.12,.12,.08], cooler:[.16,.2,.13], ram:[.17,.1,.04], ssd:[.14,.1,.03], psu:[.24,.16,.12], fan:[.14,.14,.04] }; this.packSide = {}; this.packed = []; this.scene.add(this.pack3d = new THREE.Group()); this.arts = {}; }
@@ -209,12 +203,12 @@ class Game {
       m.position.set(-4.06+r*.01,[.92,1.41,.43][b>>1]+h/2+.001,(b%2 ? -1.55 : -2.52)+.41-a-w/2); m.rotation.y = Math.PI/2+r*.06; m.castShadow = m.receiveShadow = true; this.pack3d.add(m); this.packed.push({ id, b, a, w, m }); }
     if (this.mode!=='load') this.cartons();
   }
-  // La face imprimée d'un carton demande la photo 3D de la pièce : jamais avant le titre, puis une à la fois (2 s d'image figée au démarrage)
+  // La face imprimée d'un carton : quand les photos sont arrivées, une à la fois
   async cartons() {
-    if (this.imprime) return; this.imprime = true; let o;
-    while ((o = this.packed.find(o => !this.arts[o.id]))) {
+    if (this.imprime) return; this.imprime = true; await photos(); let o; const rate = new Set();
+    while ((o = this.packed.find(o => !this.arts[o.id] && !rate.has(o.id)))) {
       const { id } = o, [w,h] = this.packs[CATALOG[id].slot]; await new Promise(f => setTimeout(f,30));
-      try { let pic; await this.photo(() => { pic = this.pics[id]; }); await pic?.decode?.(); this.arts[id] = boxArt(id,w*1000,h*1000,pic); } catch (e) { console.warn(e); this.arts[id] = o.m.material[0]; }
+      try { this.arts[id] = boxArt(id,w*1000,h*1000,this.pics[id]); } catch (e) { console.warn(e); rate.add(id); continue; }
       for (const x of this.packed) if (x.id===id) x.m.material[1] = this.arts[id]; this.stillT = undefined;
     }
     this.imprime = false;
@@ -229,12 +223,12 @@ class Game {
   load(s) {
     clearTweens(); this.closePanel?.(); this.desk?.isOpen && this.desk.close(); this.won = []; this.wonT = 5; const raw = JSON.stringify(s), lost = []; this.state = migrate(s, lost); this.state.gid ||= gidOf(this.state); if (lost.length) this.damaged(raw, lost.length); clearWall(this.state); this.state.radio.on = false; // silence tant que le joueur n'allume pas la radio
     const g = this.garage, p = this.player; g.renovate(s); this.amb.dress(); setFloor(s.use.floor); p.ground(); this.later = null; p.pos.set(s.player.x,0,s.player.z); p.yaw = s.player.yaw; p.pitch = s.held ? -.3 : Math.max(-1.1,Math.min(.6,s.pitch)); /* on reprend en regardant ce qu’on regardait : le PC porté était hors de l’image, le carton aussi */ p.face = p.yaw+Math.PI; p.fv = 0; /* en 3e personne, il reprenait face à la caméra */ p.setView(s.view); this.viewLabel(); p.blend = s.view==='tp'?1:0; p.busy = false; p.auto = null; p.from = null; p.hands(null); p.avatar.crouch = p.avatar.lean = p.avatar.heel = 0; p.carrying = false; this.lock = false; this.bench.halt(); if (this.bench.active) { this.bench.active = false; this.ui.bench(false); this.ui.spots([]); this.ui.result(null); }
-    scrap(this.view); this.view = null; scrap(this.hv); this.hv = null; if (this.mode==='load') this.aHabiller = true; /* au démarrage : derrière le titre, où on ne le voit pas */ else { this.aHabiller = false; this.applySkin(); } this.placer.sync(); this.syncPCs(); if (s.build) { this.view = new PCView(s.build); this.scene.add(this.view); this.bench.pose(0); } if (s.held) this.hold(s.held.counted || s.held.order && this.order(s.held)?.kind!=='build' ? this.showTag(new PCView(s.held),s.held) : new PCView(s.held)); /* rechargé PC en main : son post-it (prix, prénom) reste collé */
-    this.pallet(); this.syncStock(true); this.syncBox(); this.shop.reset(); this.idleScreen(); g.daylight(s.bilan ? .85 : .1+this.shop.hour()*.75); /* bilan pas encore lu : c'est encore le soir */ this.tune(); this.goals(true); if (this.nus = !this.pret) this.need().then(() => this.dress());
+    scrap(this.view); this.view = null; scrap(this.hv); this.hv = null; if (this.mode==='load') { this.aHabiller = true; this.player.avatar.rig.visible = false; } /* au démarrage : derrière le titre, où on ne le voit pas */ else { this.aHabiller = false; this.applySkin(); } this.placer.sync(); this.syncPCs(); if (s.build) { this.view = new PCView(s.build); this.scene.add(this.view); this.bench.pose(0); } if (s.held) this.hold(s.held.counted || s.held.order && this.order(s.held)?.kind!=='build' ? this.showTag(new PCView(s.held),s.held) : new PCView(s.held)); /* rechargé PC en main : son post-it (prix, prénom) reste collé */
+    this.pallet(); this.syncStock(true); this.syncBox(); this.shop.reset(); this.idleScreen(); g.daylight(s.bilan ? .85 : .1+this.shop.hour()*.75); /* bilan pas encore lu : c'est encore le soir */ this.tune(); this.goals(true); this.nus = !this.pret; if (this.nus && !this.aHabiller) this.vetu(); /* au démarrage, behind() s’en charge, par petits morceaux */
   }
   // Partie abîmée : l'original est mis de côté tel quel, et on le dit (après le menu, qui ferme les fenêtres)
   damaged(raw, n) { const ok = this.store.original(raw); setTimeout(() => this.ask(`Une partie de ta sauvegarde était illisible\u00a0: ${n>1 ? n+' éléments ont été retirés' : '1 élément a été retiré'} pour pouvoir l’ouvrir. ${ok ? 'L’original est gardé intact sur cet appareil.' : 'L’original n’a pas pu être copié\u00a0: rien ne sera enregistré par-dessus.'}`,'Compris', () => {})); }
-  applySkin() { if (!here(this.state.skin?.who)) return; const a = this.player.avatar; dress(a, this.state.skin); a.headless = a.hideHead; }
+  applySkin() { if (!here(this.state.skin?.who)) return; const a = this.player.avatar; dress(a, this.state.skin); a.rig.visible = true; a.headless = a.hideHead; }
   tune() { const r = this.state.radio; this.radio.set(r.on && this.state.power, r.st, r.vol); }
   syncBox() { const n = this.state.box.length; if (!this.carton) { const c = prop('cardboard_box_01'); c.scale.setScalar(1.3); this.carton = c; c.position.copy(SPOTS.box); c.rotation.y = .5; this.scene.add(c); } this.carton.visible = n>0; if (!n || !this.openFlaps?.parent) this.garage.coupe.value = -1; /* nouveau carton, ruban intact */ }
   idleScreen() { const s = this.state; this.garage.clock(9+Math.floor(54*this.shop.hour())/6); /* même heure au mur et à l’écran */ if (this.mode!=='bench') this.monitor.draw(s.power?'desk':'off',{ name:s.shop || 'REBOOT' }); }
@@ -268,7 +262,7 @@ class Game {
   // Succès : un bandeau à la fois, jamais par-dessus un écran ouvert
   medals(dt) { if (this.risky && this.warned!==this.state && !this.lock) this.alarm(this.state); /* en sortant de l’ordinateur */ if (!this.won.length || !['world','bench'].includes(this.mode) || this.lock) return; if ((this.wonT -= dt) > 0) return; this.wonT = 6; const m = this.won.shift(); this.ui.medal(m.name,m.text); sfx.goal(); }
   findNear() { if (this.cadre) { this.near = null; return; } const e = this.tv ??= new THREE.Vector3(), f = this.tf ??= new THREE.Vector3(), p = this.player.pos; this.camera.getWorldDirection(f); let best = null, bs = .55; for (const a of this.actions()) { const d = Math.hypot(a.pos.x-p.x, a.pos.z-p.z); if (d > a.r || this.placer.cloison(p.x,p.z,a.pos.x,a.pos.z)) continue; /* rien à travers la cloison du showroom : « Voir le stock » s'offrait devant un mur nu */ e.copy(a.pos); if (a.low && a.pos.y===.8) e.y = Math.max(.1,Math.min(1.3,this.camera.position.y+f.y/Math.max(.05,Math.hypot(f.x,f.z))*Math.hypot(e.x-this.camera.position.x,e.z-this.camera.position.z))); /* un meuble se vise du pied au sommet, pas en un seul point */ e.sub(this.camera.position).normalize(); const dot = e.dot(f); if (a.low && dot < .86) continue; /* un meuble au bord de l’écran ne se laisse pas prendre à la place d’autre chose */ const c = dot - d*.05 - (a.low?.16:0); if (c > bs) { bs = c; best = a; } } this.near = best; }
-  act(two) { if (this.mode!=='world' || !this.near || this.lock) return; if (this.player.J?.ph < 5) { this.later = [two]; return; } // on touche le sol d'abord
+  act(two) { if (this.mode!=='world' || !this.near || this.lock) return; if (this.nu) { this.vetu().then(() => this.act(two)); return; } /* pas encore de mains : le geste attend un instant */ if (this.player.J?.ph < 5) { this.later = [two]; return; } // on touche le sol d'abord
     const a = this.near, f = two ? a.alt?.run : a.run; if (!f) return; this.near = null; f(); }
 
   // ---------- Menus et commandes
@@ -277,7 +271,10 @@ class Game {
   reglages(on) { const m = $('menu'), b = $('mSet'); m.classList.toggle('reg',on); b.textContent = on ? 'Retour' : 'Réglages'; b.setAttribute('aria-expanded',on); }
   restart() { const t = this.stamp(); this.load({ ...newState(), chosen:t, gid:`n${t}` }); this.saveNow(); this.play(); }
   askLost() { this.ask('La carte graphique a coupé l’affichage. Ta partie est enregistrée.','Recharger', () => location.reload(), 'Attendre'); }
-  play() { if (this.lost) return this.askLost(); /* écran noir : reprendre ne montrerait rien */ this.dress(); if (this.nus) { const b = $('bPlay'); if (b.disabled) return; show($('menu'),true); b.disabled = true; b.textContent = 'Ton magasin arrive…'; this.need().then(() => { b.disabled = false; if (this.mode==='menu') this.play(); }); return; } const title = this.mode==='menu' && !this.paused; show($('menu'),false); show($('confirm'),false); initAudio(); setVolume(this.prefs.vol); this.paused = false; this.tune(); if (this.bench.active) { this.mode = 'bench'; return; } this.mode = 'world'; this.input.world = true; if (title && !reduced) this.player.fromCam(this.camera); /* de l’écran titre aux yeux du joueur, sans coupure */ show($('hud'),true); if (this.input.touch) this.ui.tell(); /* le conseil posé avant « Jouer » s'effaçait sur l'écran titre : on ne savait pas quoi faire */ const neuve = this.state.day===1 && !this.state.stats.built && !this.state.stats.sold && !this.state.stats.fixed; this.ui.help(neuve && !this.input.touch ? this.state.tips : null, () => this.saveNow()); /* aide des touches : partie neuve seulement, plus à chaque rechargement */ this.hud(); this.input.look(); this.input.zoom(); if (!this.input.touch) this.input.lock(); this.touchUi(); if (!this.told && this.input.touch && neuve) { this.told = true; this.ui.say('Pouce gauche : marcher. Glisse à droite : regarder.','tip'); } const r = title && this.state.hist.at(-1); if (r && r.day===this.state.bilan) this.dayEnd(r); else if (this.state.broke) this.dlg.broke(); /* page fermée pendant la fermeture ou le bilan : on le lit au retour */ }
+  // Le corps du joueur arrive derrière l'écran titre. Par ses yeux, les mains vides, il ne manque à personne : « Jouer » n'attend pas
+  get nu() { return !this.player.avatar.rig.visible; }
+  vetu() { return Promise.all([this.habille,this.need()]).then(() => this.dress()); }
+  play() { if (this.lost) return this.askLost(); /* écran noir : reprendre ne montrerait rien */ if (!this.aHabiller) this.dress(); if (this.nu && (this.state.held || this.player.view!=='fp' || this.bench.active)) { const b = $('bPlay'); if (b.disabled) return; show($('menu'),true); b.disabled = true; b.textContent = 'Ton magasin arrive…'; this.vetu().then(() => { b.disabled = false; if (this.mode==='menu') this.play(); }); return; } const title = this.mode==='menu' && !this.paused; show($('menu'),false); show($('confirm'),false); initAudio(); setVolume(this.prefs.vol); this.paused = false; this.tune(); if (this.bench.active) { this.mode = 'bench'; return; } this.mode = 'world'; this.input.world = true; if (title && !reduced) this.player.fromCam(this.camera); /* de l’écran titre aux yeux du joueur, sans coupure */ show($('hud'),true); if (this.input.touch) this.ui.tell(); /* le conseil posé avant « Jouer » s'effaçait sur l'écran titre : on ne savait pas quoi faire */ const neuve = this.state.day===1 && !this.state.stats.built && !this.state.stats.sold && !this.state.stats.fixed; this.ui.help(neuve && !this.input.touch ? this.state.tips : null, () => this.saveNow()); /* aide des touches : partie neuve seulement, plus à chaque rechargement */ this.hud(); this.input.look(); this.input.zoom(); if (!this.input.touch) this.input.lock(); this.touchUi(); if (!this.told && this.input.touch && neuve) { this.told = true; this.ui.say('Pouce gauche : marcher. Glisse à droite : regarder.','tip'); } const r = title && this.state.hist.at(-1); if (r && r.day===this.state.bilan) this.dayEnd(r); else if (this.state.broke) this.dlg.broke(); /* page fermée pendant la fermeture ou le bilan : on le lit au retour */ }
   // On laisse d'abord au compte le temps de répondre : jamais une ancienne copie, jamais une partie neuve par erreur
   async start() { if (!this.asked && this.store.waits()) { const b = $('bPlay'), was = this.state; if (b.disabled) return; b.disabled = true; b.textContent = 'Recherche de ta partie…'; await Promise.race([this.cloud, new Promise(f => setTimeout(f,8000))]); b.disabled = false; if (!$('menu').hidden) this.menu(this.paused ? 'pause' : 'title'); if (this.state !== was) return; /* on montre quelle partie on reprend */ } this.play(); }
   pause() { if (this.mode==='place') this.placer.cancel(); if (!['world','bench'].includes(this.mode)) return; this.input.unlock(); if (this.radio.on) this.radio.set(true, this.radio.st, 0); /* muette, mais le morceau continue : on ne retombe pas sur un autre à chaque reprise */ this.mode = 'menu'; this.saveNow(); this.menu('pause'); if (this.player.blend !== (this.player.view==='fp' ? 0 : 1)) this.settle(); }

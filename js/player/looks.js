@@ -1,7 +1,7 @@
 // Apparences : coiffures en mèches, barbe, lunettes, tenues, teint. Tout est dessiné à partir du modèle de base,
 // donc un seul corps à charger pour le patron, les clients, les employés et les passants.
 import * as THREE from 'three';
-import { baseMats, personMats, skinny, avatarRig } from '../core/assets.js';
+import { baseMats, personMats, skinny, avatarRig, bodied } from '../core/assets.js';
 import { castOf } from '../data/people.js';
 import { SKIN0 } from '../core/state.js';
 export const HAIRS = [['curly','Bouclé court'],['afro','Volumineux'],['wavy','Ondulé'],['short','Court'],['curtain','Mi-long'],['back','En arrière'],['buzz','Rasé'],['cap','Casquette']];
@@ -429,9 +429,9 @@ function dressPerson(av, k, opt) {
   av.scale.setScalar(k.size||1); av.skin = k; ex.visible = !av.hideHead; for (const m of [av.mats[1],av.mats[2]]) m.colorWrite = m.depthWrite = !av.hideHead; return av;
 }
 // Prépare textures et mèches à l'avance, un personnage à la fois, sans bloquer le jeu
-export async function warm(list, opt) { for (const k of list) { if (k.who && k.who!=='m04') { clothes(k,bodySize(opt)); await new Promise(r => setTimeout(r)); if (BOBS[k.who] && !bobs.has(k.who)) { const r = avatarRig(k.who); let t = performance.now(); for (const _ of bobWork({ who:k.who, geos:r, mesh:r.mesh })) if (performance.now()-t > 5) { await new Promise(r => setTimeout(r,8)); t = performance.now(); } /* cinq millièmes de seconde à la fois : plus d’image figée */ r.mesh.skeleton.dispose(); await new Promise(r => setTimeout(r)); } continue; } const rend = () => new Promise(r => setTimeout(r)); sources(sizeOf(opt)); await rend(); textures(k,sizeOf(opt)); await rend(); if (opt?.av) { fine(opt.av.geos.base||opt.av.geos.full); await rend(); strands(); await rend(); } hairGeo(styleOf(k),opt?.lod?1:0); await new Promise(r => setTimeout(r)); } }
+export async function warm(list, opt) { for (const k of list) { if (k.who && k.who!=='m04' && bodied(k.who)) { clothes(k,bodySize(opt)); await new Promise(r => setTimeout(r)); if (BOBS[k.who] && !bobs.has(k.who)) { const r = avatarRig(k.who); let t = performance.now(); for (const _ of bobWork({ who:k.who, geos:r, mesh:r.mesh })) if (performance.now()-t > 5) { await new Promise(r => setTimeout(r,8)); t = performance.now(); } /* cinq millièmes de seconde à la fois : plus d’image figée */ r.mesh.skeleton.dispose(); await new Promise(r => setTimeout(r)); } continue; } const rend = () => new Promise(r => setTimeout(r)); sources(sizeOf(opt)); await rend(); textures(k,sizeOf(opt)); await rend(); if (opt?.av) { fine(opt.av.geos.base||opt.av.geos.full); await rend(); strands(); await rend(); } hairGeo(styleOf(k),opt?.lod?1:0); await new Promise(r => setTimeout(r)); } }
 export function dress(av, k, opt) {
-  if (k.who && k.who!=='m04') return dressPerson(av,k,opt); av.body('m04'); if (!TONES[k.skin]) k = { hair:'curly', hairColor:HAIRCOL[0], beard:'full', top:'bomber', skin:0, ...k, topColor:k.topColor||'#1d1f22', legs:k.legs||'#4a4235' };
+  if (k.who && k.who!=='m04' && bodied(k.who)) return dressPerson(av,k,opt); av.body('m04'); if (!TONES[k.skin]) k = { hair:'curly', hairColor:HAIRCOL[0], beard:'full', top:'bomber', skin:0, ...k, topColor:k.topColor||'#1d1f22', legs:k.legs||'#4a4235' };
   const t = textures(k,sizeOf(opt)), lod = opt?.lod ? 1 : 0;
   const base = baseMats(); if (!av.own) { av.own = true; av.mesh.material = av.mats = [base[0].clone(),skinny(base[1].clone()),base[2].clone()]; av.fadeMats(); flesh(av.mats[1],'m04'); palms(av.mats[0],'m04'); } const [b,h] = av.mats; b.map = b.specularColorMap = t[0]; h.map = h.specularColorMap = t[1]; h.specularIntensityMap = sources(sizeOf(opt)).spec; h.roughness = .66; const knit = k.top!=='bomber'; b.normalScale.setScalar(knit?.75:1); b.roughness = knit ? .93 : .8; b.specularIntensity = knit ? .35 : 1; b.needsUpdate = h.needsUpdate = true;
   // les formes et matières des accessoires sont partagées : on retire seulement les objets

@@ -19,5 +19,6 @@ export const UPDATES = [
   'Version téléphone',
   'Plein écran sur téléphone, sous les boutons de Claude',
   'Portables à monter : boîtiers, cartes graphiques et SSD',
+  'Démarrage plus rapide, ordinateur ouvert depuis l’établi, sauvegardes plus solides',
 ];
 export const RELEASE = `L${UPDATES.length}`;

@@ -1,7 +1,7 @@
 // Petits outils communs à toute l’interface
 import { mille } from '../data/money.js';
 export const $ = id => document.getElementById(id), el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-export const show = (e, on) => { e.hidden = !on; };
+export const show = (e, on) => { if (e.hidden === !!on) e.hidden = !on; }; // réécrire la même valeur recalculait les styles à chaque image
 // Montants : l'espace avant « € » est insécable
 export const eur = n => `${mille(n).replace('-','−')}\u00a0€`;
 // Typographie française : « » ? ! : ne partent jamais seuls à la ligne
