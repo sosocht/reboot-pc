@@ -17,7 +17,7 @@ function help() {
   $('howto')?.remove(); const d = el('div'), p = el('div','glass'), L = el('ol'), x = el('button','main big','Compris'); d.id = 'howto'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','Installer le jeu'); x.type = 'button';
   p.append(el('h2','',ios ? 'Installer sur ton iPhone' : 'Installer sur ton téléphone'));
   if (inside) { p.append(el('p','','Ici, le téléphone ne sait pas installer. Copie le lien et ouvre-le dans '+(ios ? 'Safari.' : 'Chrome.'))); const c = el('button','','Copier le lien'); c.type = 'button'; c.onclick = () => (navigator.clipboard?.writeText(ROOT) || Promise.reject()).then(() => c.textContent = 'Copié',() => { c.textContent = ROOT; c.style.cssText = 'user-select:text;-webkit-user-select:text'; }); /* certaines fenêtres web n’ont pas de presse-papiers */ p.append(c); }
-  else { if (ios) p.append(el('p','','Sur iPhone, pas de fichier à télécharger : 3 gestes, une seule fois.')); for (const [g,a,b] of STEPS) { const li = el('li'), t = el('div'); t.append(el('b','',a), el('span','',b)); li.append(draw(g),t); L.append(li); } p.append(L); }
+  else { if (ios) p.append(el('p','','3 gestes, une seule fois.')); for (const [g,a,b] of STEPS) { const li = el('li'), t = el('div'); t.append(el('b','',a), el('span','',b)); li.append(draw(g),t); L.append(li); } p.append(L); }
   const close = () => d.remove(); x.onclick = close; d.onclick = e => { if (e.target===d) close(); }; d.onkeydown = e => { if (e.key==='Escape') { e.stopPropagation(); close(); } }; p.append(x); d.append(p); document.body.append(d); x.focus({ preventScroll:true });
 }
 async function install(b) {
