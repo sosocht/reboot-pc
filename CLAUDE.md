@@ -19,7 +19,7 @@ Deux personnes, dont Sofian, qui joue. Réponds en français simple, en le tutoy
 - Réaliste : pièces aux vraies dimensions, mains visibles et naturelles, rien qui traverse rien. Qualité avant quantité.
 - Marques et logos inventés seulement. Aucune musique ni image sous droits, rien copié de GTA, pas de voix de synthèse.
 - Pas de revenu passif, pas de minuterie d'attente, pas de fausse interaction.
-- Interface en verre liquide, peu de texte, prix simples. Chaque fenêtre se ferme par sa croix, Échap ou un clic à côté. PC : écrans de 14 à 32 pouces. Téléphone : couché, gros boutons, tout dans `css/mobile.css` sans jamais changer le PC. Clavier AZERTY.
+- Interface en verre liquide, peu de texte, prix simples. Chaque fenêtre se ferme par sa croix, Échap ou un clic à côté. PC : écrans de 14 à 32 pouces. Téléphone : paysage uniquement (debout, un seul message « Tourne ton téléphone », rien d'autre à optimiser), gros boutons, tout dans `css/mobile.css` sans jamais changer le PC. Clavier AZERTY.
 - Personnages : inspirés seulement, jamais la photo d'une vraie personne ; noms neutres.
 - Contenu dans `js/data/`. Tiens `README.md` à jour.
 
