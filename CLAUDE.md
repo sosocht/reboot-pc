@@ -33,3 +33,4 @@ Artifact « REBOOT PC », slug `7d7f1957-2694-4176-8ec4-3ea83bc26acc`, https://c
 2. `publish_files` avec seulement les fichiers changés de `index.html`, `css/`, `js/`, `assets/packs/` (jamais `tests/`, `tools/`, README, `package.json`, textures sources), `base_version`, `shared_live: "public"`, `artifact_title: "REBOOT PC"`.
 3. Compare les empreintes sha256 après l'envoi. Puis commit et push.
 Après un nouveau fichier dans `js/` : `python3 tools/preload.py`.
+4. Mets aussi à jour l'appli (branche `gh-pages`, https://sosocht.github.io/reboot-pc/) : README, « Le jeu en appli ». Jamais de donnée privée dans ce dépôt : il est fait pour être public.
