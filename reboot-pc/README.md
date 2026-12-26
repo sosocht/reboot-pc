@@ -52,6 +52,8 @@ Les parties de la phase 1 (format 1) sont converties au chargement.
 - PC portables : clients et rayon « Portables » dès la quête des 5 étoiles (`O.laps`). Pannes `lap*` dans `people.js`, cases `LAPTOP` dans `catalog.js`. Le technicien n'y touche pas. Leurs pièces (`R.LAPONLY`, dont la carte mère `lmb`) se voient tout en bas de chaque rayon, sous cadenas avant cette quête (`O.locked`). Un vieux portable sans `lmb` la reçoit au chargement (`repair.js`).
 - Étagère des PC à finir (`s.wip`, 4 places) : 690 € dans Travaux › Atelier à 3 étoiles. `O.canPark` dit ce qui peut y aller. Dans Commandes, « Confier à Bruno » envoie le technicien y chercher un PC.
 - Accessoires : 27 fiches dans `goods.js` (rayon, marque, boîte), modèles dans `js/world/decor3d.js` et `js/world/gadgets.js`.
+- Après un nouveau produit, ou un modèle 3D retouché : `python3 tools/essais/chrome.py node tools/photos.mjs` refait sa photo (catalogue et mur de rêve). Un test le rappelle.
+- Chronométrer le démarrage, « Jouer » et le site de l'ordinateur : `python3 tools/essais/chrome.py node tools/essais/demarrage.mjs [dossier] [tel|pc]`. Faire jouer un robot et surveiller chaque image : `… tools/essais/campagne.mjs neuve|avancee [graine]`.
 - Après l'ajout d'un fichier dans `js/` : `python3 tools/preload.py` met à jour le préchargement de `index.html`.
 - Découvert : l'argent descend jusqu'à `O.FLOOR` (−1 000 €) ; en dessous le soir, faillite et nouvelle partie. `O.risk` prévient avant l'achat (panier), en magasin (pastille « Faillite ce soir ») et avant de fermer.
 - Commandes : le joueur choisit pour quel client il travaille. PC sans panneau vitré ni toit jouables, clavier AZERTY complet.

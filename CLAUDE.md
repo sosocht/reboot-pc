@@ -27,7 +27,7 @@ Deux personnes, dont Sofian, qui joue. Réponds en français simple, en le tutoy
 Lis `reboot-pc/METHODE.md` : boucle développer → tester → regarder → critiquer → améliorer → vérifier, limites de performance, règles d'interface au téléphone. Priorité : téléphone irréprochable, Android modestes compris. Prends l'initiative de corriger une faiblesse que tu vois ; mesure avant d'accuser.
 
 ## Vérifier
-Dans `reboot-pc/` : `node --test --test-timeout=60000 tests/*.test.mjs` (139 tests), puis les essais de `tools/essais/` (README, « Vérifier »). Regarde les photos. Dis honnêtement ce qui n'a pas été testé.
+Dans `reboot-pc/` : `node --test --test-timeout=60000 tests/*.test.mjs` (189 tests), puis les essais de `tools/essais/` (README, « Vérifier »). Regarde les photos. Dis honnêtement ce qui n'a pas été testé.
 Dans le cloud, une fois par session, avant les essais 3D (jsdelivr y est bloqué) : `cd reboot-pc && npm i --no-save --no-package-lock three@0.187.0`. Sans carte graphique, tout est lent (environ 1 image par seconde) : `rayon.mjs` passe, `robot.mjs` dépasse 9 minutes.
 
 ## Mettre à jour le jeu en ligne
@@ -35,5 +35,5 @@ Artifact « REBOOT PC », slug `7d7f1957-2694-4176-8ec4-3ea83bc26acc`, https://c
 1. `get_artifact` pour la version, `list_files` pour les empreintes.
 2. `publish_files` avec seulement les fichiers changés de `index.html`, `css/`, `js/`, `assets/packs/` (jamais `tests/`, `tools/`, README, `package.json`, textures sources), `base_version`, `shared_live: "public"`, `artifact_title: "REBOOT PC"`.
 3. Compare les empreintes sha256 après l'envoi. Puis commit et push.
-Après un nouveau fichier dans `js/` : `python3 tools/preload.py`.
+Après un nouveau fichier dans `js/` : `python3 tools/preload.py`. Après un produit ou un modèle 3D changé : `tools/photos.mjs` (README). L'audit complet est dans `audit/` : lis `audit/REGISTRE.md` avant de rouvrir un sujet.
 4. Mets aussi à jour l'appli (branche `gh-pages`, https://sosocht.github.io/reboot-pc/) : README, « Le jeu en appli ». Jamais de donnée privée dans ce dépôt : il est fait pour être public.
