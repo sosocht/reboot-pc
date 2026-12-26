@@ -8,6 +8,7 @@ Deux personnes, dont Sofian, qui joue. Réponds en français simple, en le tutoy
 ## Règles à tenir
 - **Ne jamais remettre la partie à zéro** ni abîmer une sauvegarde : ne change pas la clé, le chemin ni `VERSION` (2) ; un nouveau champ d'état est rempli par `migrate()`. N'écris jamais dans la base de l'artifact. Pas de vraie partie dans le dépôt.
 - **Tout travail fini va en ligne sur l'artifact** (voir plus bas). Dis « mis à jour » ou « en ligne ».
+- **Mises à jour pendant que Sofian joue** : mets chaque changement en ligne dès qu'il est fini et vérifié, un par un, sans attendre la fin de tout. La page ouverte se recharge seule et `hot()` (`js/main.js`) remet le joueur dans sa partie : garde ça en état de marche.
 - **Pas de serveur local.** Les essais donnent les fichiers à Chrome par le débogueur (`tools/essais/`).
 - **Aucun son ni souris réelle** pendant les essais : Chrome invisible et muet, toujours par `tools/essais/chrome.py`.
 - **Pas d'agents sans demander d'abord** (quota).
