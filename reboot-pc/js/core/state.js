@@ -33,5 +33,6 @@ export function migrate(s, lost=[]) {
     s.bought ??= {}; L.forEach((id,i) => { if (!(s.bought[id] > 0)) s.bought[id] = i-L.length; }); s.ranked = 1;
   }
   for (const k in base) if (s[k] === undefined) s[k] = base[k]; for (const k in base.stats) s.stats[k] ??= 0; for (const k in base.skin) s.skin[k] ??= base.skin[k];
-  s.player.z = Math.min(s.player.z, 3.1); return s;
+  // jamais hors des murs : une position folle laissait le joueur dehors, dans le vide
+  s.player.x = Math.min(4.8,Math.max(-11.2,s.player.x)); s.player.z = Math.min(3.1,Math.max(-3.6,s.player.z)); return s;
 }
