@@ -16,5 +16,7 @@ for f in files:
     if not name.startswith('mod/av_'):
         out = os.path.join(tmp, name.replace('/', '_')+'.webp'); subprocess.run(['cwebp','-quiet','-q','62','-alpha_q','70','-resize','512','0',f,'-o',out], check=True); f = out if os.path.getsize(out) < os.path.getsize(f) else f
     light[name] = base64.b64encode(open(f,'rb').read()).decode()
+# corps.js : les images du corps de base, demandées derrière l'écran titre (personne n'y apparaît)
+corps = {k:light.pop(k) for k in list(light) if k.startswith('mod/av_')}; open(f'{root}/packs/corps.js','w').write('export default '+json.dumps(corps, separators=(',',':'))+';\n')
 open(f'{root}/packs/debut.js','w').write('export default '+json.dumps(light, separators=(',',':'))+';\n')
 print('debut', len(light), os.path.getsize(f'{root}/packs/debut.js'))
