@@ -16,6 +16,7 @@
 /* Stations */
 #radio .radList{display:grid;gap:.4rem}
 #radio .radList button{width:100%;min-height:3.9rem;display:grid;grid-template-columns:3.4rem minmax(0,1fr) 1.2rem;gap:.8rem;align-items:center;padding:.55rem .9rem;border-radius:var(--r2);background:var(--well);box-shadow:none;text-align:left}
+#radio .radList button{position:relative}#radio .radList button+button::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:.4rem}
 #radio .radList button:hover{background:var(--lift)}
 #radio .radList button.sel{background:var(--well2)}
 #radio .radList button[aria-pressed=true]{background:var(--act-soft);box-shadow:inset 0 0 0 1.5px var(--act);color:var(--ink)}

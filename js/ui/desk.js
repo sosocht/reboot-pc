@@ -197,7 +197,7 @@ export class Desk {
       const [state, cls] = o.job ? [this.busy(o),'']
         : o.state==='ready' ? [`Prêt. ${o.name} va passer.`,'ok'] : o.state==='drop' ? ['À récupérer au comptoir','todo']
         : pc && s.build===pc ? ['En cours sur ton établi',''] : pc && s.held===pc ? ['Dans tes mains',''] : pc && s.counter===pc ? ['Au comptoir','todo'] : pc && s.wip.includes(pc) ? ['Sur l’étagère des PC à finir','todo']
-        : pc ? [pc.tested ? 'Sur l’étagère' : 'Sur l’étagère, pas encore testé',''] : [build ? 'À monter' : 'À réparer','todo'];
+        : pc ? [pc.tested ? 'Sur l’étagère' : 'Sur l’étagère, pas encore testé',''] : [build ? 'À monter' : 'À réparer','todo dit'];
       // le prix en tête de carte : lisible sans faire défiler
       const cost = el('span','cash'); cost.append(el('small','',o.kind==='return' ? 'Sous garantie' : o.kind==='repair' ? 'Hors pièces neuves' : 'Prix convenu'), el('b','price',o.kind==='return' ? 'Gratuit' : eur(o.price)));
       top.append(cost, el('span',`state ${cls}`,state));
@@ -363,7 +363,7 @@ export class Desk {
       const list = el('div','dList'); box.append(el('h2','dSub',label), list);
       for (const [id,d] of Object.entries(DECOR).filter(([,d]) => d.cat===cat)) {
         const n = s.deco.filter(x => x.id===id).length, art = el('div','art photo'), im = new Image(); im.alt = ''; im.src = this.g.thumb(id); art.append(im);
-        const { it, tx } = this.item(d.name, d.text, art), act = el('div','iAct'), why = lv<d.lvl ? `Demande ${plural(d.lvl,'étoile')}.` : s.money<d.price ? `Il te manque ${eur(d.price-s.money)}.` : null;
+        const { it, tx } = this.item(d.name, d.text, art), act = el('div','iAct'), why = lv<d.lvl ? `Demande ${plural(d.lvl,'étoile')}.` : s.money<d.price ? `Il te manque ${eur(d.price-s.money)}.` : this.g.bench.active ? 'Quitte l’établi pour placer un meuble.' : null;
         if (n) tx.append(el('p','own',`Tu en as ${n}`));
         act.append(this.buyBtn('Placer', d.name, d.price, () => { this.close(); this.g.placer.start(id); }, !!why)); if (why) act.append(el('small','dWhy',why)); tx.append(act); list.append(it);
       }

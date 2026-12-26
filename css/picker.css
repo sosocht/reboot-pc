@@ -8,8 +8,8 @@
 .tools .chips.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 3rem),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 3rem),transparent)}
 .tools .chips.more-l{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 3rem),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 3rem),transparent)}
 .tools .chips.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 3rem,#000 calc(100% - 3rem),transparent);mask-image:linear-gradient(90deg,transparent,#000 3rem,#000 calc(100% - 3rem),transparent)}
-.tools .chipNext{flex:none;width:2.75rem;min-height:2.5rem;padding:0;background:var(--well2)}.chipNext::before{content:"";width:.5rem;height:.5rem;border:solid currentColor;border-width:.13rem .13rem 0 0;rotate:45deg;translate:-.1rem 0}.chipNext.back::before{rotate:225deg;translate:.1rem 0}
-.tools select{flex:none;margin-left:auto;min-height:2.5rem;font-size:.92rem;padding-left:.95rem}
+.tools .chipNext{flex:none;width:var(--tap);min-height:2.5rem;padding:0;background:var(--well2)}.chipNext::before{content:"";width:.5rem;height:.5rem;border:solid currentColor;border-width:.13rem .13rem 0 0;rotate:45deg;translate:-.1rem 0}.chipNext.back::before{rotate:225deg;translate:.1rem 0}
+.tools .sel{flex:none;margin-left:auto}.tools .selBtn{font-size:.92rem}
 /* Sans rayons à montrer, le tri monte dans l'en-tête : une vignette de plus à l'écran */
 #picker>header>#pickTools{flex:none;padding:0;margin-left:auto}#picker>header>h2{min-width:0}#pickSum:empty{display:none}#pickSum:not(:empty)+#pickTools{margin-left:0}
 .plist{flex:1;min-height:0;display:flex;flex-direction:column;gap:.55rem;padding:.2rem 1rem 1rem}

@@ -53,7 +53,7 @@ export const Acts = {
   async newDay() { this.ui.hush?.(); /* pas de message par-dessus le noir */ this.veilTo(1,1,`Jour ${this.state.day}`); /* au matin, on est tourné vers son magasin, pas le nez contre le rideau */ const p = this.player; p.pos.set(-.6,0,2.35); p.yaw = 0; p.face = Math.PI; p.pitch = -.1; this.saveNow(); await wait(900); sfx.goal(); await this.veilTo(0,900); },
   // Grand nettoyage : un court moment. L'achat est déjà enregistré ; on remontre le débarras le temps de le voir partir
   async cleanUp() {
-    const g = this.garage, junk = g.sec.junk; if (!junk || this.lock) return; g.show('junk',true);
+    const g = this.garage, junk = g.sec.junk; if (!junk || this.lock || this.bench.active /* acheté depuis l’établi : on y reste */) return; g.show('junk',true);
     const p = this.player, home = p.pos.clone(), yaw = p.yaw, view = p.view, eye = V(.3,1.62,1.25), from = V(3.9,.55,2.3), to = V(2.5,.7,-3.2), angle = q => Math.atan2(q.x-eye.x,q.z-eye.z), items = junk.children.map(o => ({ o, s:o.scale.clone(), at:o.position.lengthSq() > .01 ? angle(o.position) : null }));
     const look = q => { p.face = angle(q); p.yaw = p.face-Math.PI; p.pitch = Math.atan2(q.y-eye.y,Math.hypot(q.x-eye.x,q.z-eye.z)); p.gaze = q; };
     // Un clic ou une touche passe la scène
@@ -277,8 +277,6 @@ export const Acts = {
     for (const a of this.actions()) { if (a.low && a.label!==this.near?.label) continue; /* un meuble ne part pas sur un toucher perdu */ if (Math.hypot(a.pos.x-p.x,a.pos.z-p.z) > a.r || this.placer.cloison(p.x,p.z,a.pos.x,a.pos.z)) continue; const q = this.project(a.pos); if (!q.ok) continue; const d = Math.hypot(q.x-x,q.y-y); if (d < bd) { bd = d; best = a; } }
     if (best) { this.near = best; this.act(); }
   },
-  // Depuis l'établi (bouton « Ordinateur » de bench.js) : on le quitte comme avec la croix, puis on va à l'écran
-  async deskFromBench() { const b = this.bench; if (b.busy || b.hand || b.phase!=='build' || !this.state.power) return; await b.exit(); if (!b.active && this.mode==='world') this.openDesk(); },
   // ---------- Actions proposées
   // Les PC de rêve accrochés au mur : juste pour le plaisir des yeux
   lookDream(i) { this.panel(); this.dream.show(i, () => this.closePanel()); },
