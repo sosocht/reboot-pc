@@ -3,8 +3,10 @@ import * as THREE from 'three';
 import { CATALOG } from '../data/catalog.js';
 import { GOODS } from '../data/goods.js';
 import { DECOR } from '../data/decor.js';
+import { ids } from '../data/photos.js';
 import { goodsModel, decorModel } from '../world/decor3d.js';
 import { showPart } from '../assembly/models.js';
+import PHOTOS from '../../assets/packs/photos.js';
 
 export const W = 480, H = 320;                         // format commun
 const DIR = new THREE.Vector3(.62,.42,1).normalize();  // trois quarts face, vu un peu de haut
@@ -20,9 +22,17 @@ function bounds(o, c) {
     for (let i=0;i<a.count;i+=n) { P.fromBufferAttribute(a,i).applyMatrix4(MV); if (P.x<x0) x0 = P.x; if (P.x>x1) x1 = P.x; if (P.y<y0) y0 = P.y; if (P.y>y1) y1 = P.y; } });
   return [x0,x1,y0,y1];
 }
-// Une photo est prise la première fois qu'on la demande ; rest() prend les autres une par une, derrière l'écran titre
+// Les photos sont toutes prêtes dans assets/packs/photos.js (elles étaient refaites en 3D à chaque lancement : des dizaines de secondes de calcul, 80 Mo). pretes : elles peuvent être dessinées sur un carton
+const URL_ = id => `data:image/webp;base64,${PHOTOS[id]}`, IMG = {};
+export const pretes = Promise.all(Object.keys(PHOTOS).map(id => new Promise(ok => { const i = IMG[id] = new Image(); i.onload = i.onerror = ok; i.src = URL_(id); })));
 export function makePhotos(r, studio, env, after) {
-  const s = studio(), thumbs = {}, pics = {}, c = new THREE.PerspectiveCamera(FOV, W/H, .01, 60), led = new THREE.MeshStandardMaterial({ color:'#9fb6ff', emissive:'#2a5cff', emissiveIntensity:1.4 });
+  let neuf; const secours = id => (neuf ??= studio3d(r,studio,env,after))(id); // un produit tout neuf sans photo (en développement seulement) : prise au vol, comme avant
+  const vu = {}, thumbs = new Proxy(vu,{ get:(q,id) => typeof id!=='string' ? undefined : PHOTOS[id] ? URL_(id) : connu.has(id) ? q[id] ??= secours(id) : undefined }), pics = new Proxy({},{ get:(q,id) => IMG[id] || (connu.has(id) ? (thumbs[id], neuf.pics[id]) : undefined) });
+  return { thumbs, pics, restPhotos:async () => {} };
+}
+// Le studio 3D : une photo, rendue en WebP. Sert à tools/photos.mjs
+export function studio3d(r, studio, env, after) {
+  const s = studio(), pics = {}, c = new THREE.PerspectiveCamera(FOV, W/H, .01, 60), led = new THREE.MeshStandardMaterial({ color:'#9fb6ff', emissive:'#2a5cff', emissiveIntensity:1.4 });
   const rims = [['#d6e4ff',3.8,-1.1,.5,-.8],['#ffffff',3,1.2,.6,-.6]].map(([k,i,x,y,z]) => { const d = new THREE.DirectionalLight(k,i); d.position.set(x,y,z); s.add(d); return [d,i]; });
   const dim = new THREE.Vector2(), old = new THREE.Color();
   const shoot = (id, o, lum, flat) => {
@@ -38,13 +48,11 @@ export function makePhotos(r, studio, env, after) {
     const petit = r.getDrawingBufferSize(dim).x < W || dim.y < H, avant = petit && r.getSize(new THREE.Vector2()); /* petit écran (téléphone) : agrandi pour la photo, puis remis à sa taille ; le jeu restait en 480 × 320 */ if (petit) r.setSize(Math.ceil(W/r.getPixelRatio()),Math.ceil(H/r.getPixelRatio()),false); const pr = r.getPixelRatio(), a = r.getClearAlpha(), ex = r.toneMappingExposure; r.getClearColor(old); r.setClearColor(0,0); r.toneMappingExposure = 1.02;
     r.setRenderTarget(null); r.setViewport(0,0,W/pr,H/pr); r.setScissor(0,0,W/pr,H/pr); r.setScissorTest(true); r.render(s,c); r.setScissorTest(false); s.remove(o); const cv = pics[id] = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
     if (!flat) { const cx = (B[0]+B[1]+2)/4*W, w = (B[1]-B[0])/4*W*.98, y = (1-B[2])/2*H-3; x.save(); x.translate(cx,y); x.scale(1,.11); const g = x.createRadialGradient(0,0,0,0,0,w); g.addColorStop(0,'rgba(0,0,0,.62)'); g.addColorStop(.55,'rgba(0,0,0,.34)'); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(-w,-w,w*2,w*2); x.restore(); }
-    x.drawImage(r.domElement,0,r.domElement.height-H,W,H,0,0,W,H); let url; Object.defineProperty(thumbs,id,{ enumerable:true, get:() => url ??= cv.toDataURL('image/webp',.92) }); /* encodée à la première demande : les cartons de l’étagère n’ont besoin que de l’image */
+    x.drawImage(r.domElement,0,r.domElement.height-H,W,H,0,0,W,H);
     if (petit) r.setSize(avant.x,avant.y,false); r.getSize(dim); r.setViewport(0,0,dim.x,dim.y); r.setScissor(0,0,dim.x,dim.y); r.setClearColor(old,a); r.toneMappingExposure = ex; after?.();
   };
-  const models = {}, make = id => models[id] ??= CATALOG[id] ? showPart(CATALOG[id].slot,id,led) : id==='paste' || id==='cables' ? showPart(id,id,led) : GOODS[id] ? goodsModel(id) : decorModel(id);
-  const take = id => { if (id in thumbs) return; const o = make(id); delete models[id]; if (GOODS[id]?.cat==='mouse') o.rotation.y = 2.75; /* boutons vers nous */ if (GOODS[id]?.cat==='gamepad') o.rotation.x = .55; shoot(id, o, CATALOG[id] ? CATALOG[id].slot==='case' ? 1.8 : 1.55 : GOODS[id] ? 1.4 : DECOR[id] ? 1.25 : 1.55, DECOR[id]?.wall); };
-  const all = [...Object.keys(CATALOG),'paste','cables',...Object.keys(GOODS),...Object.keys(DECOR)], known = new Set(all), lazy = o => new Proxy(o,{ get:(q,id) => { if (known.has(id)) take(id); return q[id]; } });
-  // photo : prend une image au bon moment ; pause : laisse respirer le jeu entre deux
-  const rest = async (photo, pause) => { for (const id of all) if (!(id in thumbs)) { await pause(); if (id in thumbs) continue; await r.compileAsync(make(id),c,s); if (!(id in thumbs)) await photo(() => { take(id); thumbs[id]; }); } };
-  return { thumbs:lazy(thumbs), pics:lazy(pics), restPhotos:rest };
+  const make = id => CATALOG[id] ? showPart(CATALOG[id].slot,id,led) : id==='paste' || id==='cables' ? showPart(id,id,led) : GOODS[id] ? goodsModel(id) : decorModel(id);
+  const prend = id => { const o = make(id); if (GOODS[id]?.cat==='mouse') o.rotation.y = 2.75; /* boutons vers nous */ if (GOODS[id]?.cat==='gamepad') o.rotation.x = .55; shoot(id, o, CATALOG[id] ? CATALOG[id].slot==='case' ? 1.8 : 1.55 : GOODS[id] ? 1.4 : DECOR[id] ? 1.25 : 1.55, DECOR[id]?.wall); return pics[id].toDataURL('image/webp',.74); };
+  prend.pics = pics; return prend;
 }
+const connu = new Set(ids());
