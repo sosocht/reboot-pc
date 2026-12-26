@@ -10,6 +10,7 @@ import { makePhotos } from './ui/photo.js';
 import { DreamRoom } from './ui/dream.js';
 import { dreamWall } from './world/dreamwall.js';
 import { boxArt } from './assembly/art.js';
+import { RELEASE } from './data/version.js';
 import { BRAND, logoURL } from './assembly/brands.js';
 import { loadAssets, envTexture, ready, prop, person, here, folk, sharpen, scrap } from './core/assets.js';
 import { makeMaterials, setAniso } from './world/textures.js';
@@ -70,7 +71,7 @@ class Game {
     this.input = new Input(canvas); this.input.sens = this.prefs.sens; this.player = new Player(this.scene, this.camera, this.input, this.garage.colliders, reduced); this.bench = new Bench(this); this.shop = new Shop(this); this.player.route = (...a) => this.shop.nav.path(...a); this.placer = new Placer(this); this.dlg = new Dialogs(this); this.desk = new Desk(this); this.radio = new Radio(); this.radioP = new RadioPanel(this);
     this.inspect = new Inspector(this); this.dream = new DreamRoom(this); this.wall = dreamWall((i,w,h) => this.dream.photo(this.renderer,i,w,h)); this.scene.add(this.wall.g); this.skin = new SkinScreen(this); this.radio3d = radioModel(this.M); this.radio3d.position.set(.74,BENCH.y,-3.24); this.radio3d.rotation.y = -.35; this.scene.add(this.radio3d); this.stockProps(); this.amb = new Ambience(r, this.scene, this.garage, env); this.post(); this.applyQuality(); this.wire(); await ready(k => $('loadBar').style.width = `${50+k*50}%`); addEventListener('resize', () => this.resize()); this.resize(); this.watchDensity();
     canvas.addEventListener('webglcontextlost', () => { this.saveNow(); this.store.push(); this.lost = true; this.input.unlock(); this.askLost(); }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; show($('confirm'),false); const old = this.env; this.env = new THREE.PMREMGenerator(r).fromEquirectangular(envTexture()).texture; /* les reflets vivent dans la carte graphique : à refaire */ for (const s of [this.scene,this.inspect.scene,this.dream.scene,this.skin.scene]) if (s?.environment===old) s.environment = this.env; this.amb.reset(this.env); this.applyQuality(); });
-    setVolume(this.prefs.vol); this.load(this.store.local() || newState()); this.mode = 'menu'; this.menu('title');
+    setVolume(this.prefs.vol); this.load(this.store.local() || newState()); this.mode = 'menu'; this.menu('title'); for (const e of document.querySelectorAll('.info .rel')) e.textContent = RELEASE;
     $('loading').classList.add('gone'); setTimeout(() => $('loading').remove(), 700); this.clock = performance.now(); r.setAnimationLoop(t => this.tick(t));
     this.behind();
     this.cloud = this.store.cloud().then(s => { this.asked = true; this.onCloud(s); }); if (this.store.lost) setTimeout(() => { this.late = true; this.saveLabel(); }, 8000); /* compte injoignable */ this.hot();
@@ -108,6 +109,8 @@ class Game {
   }
   pixels() { return Math.min(devicePixelRatio||1, this.q.pr, Math.max(1, Math.sqrt(4.5e6/(Math.max(1,innerWidth)*Math.max(1,innerHeight))))); } // jamais plus de 4,5 millions de pixels (écran 4K ou 5K)
   resize() { const w = Math.max(1,innerWidth), h = Math.max(1,innerHeight), pr = this.pixels(), fin = pr < 1.3 ? 1/pr : 0; this.grade.uniforms.px.value.set(fin/w,fin/h); this.grade.needsSwap = this.ao.enabled; /* nombre pair d'échanges : la scène retombe toujours dans le tampon antialiasé */ this.stillT = undefined; this.renderer.setPixelRatio(pr); this.renderer.setSize(w,h,false); this.composer?.setPixelRatio(pr); this.composer?.setSize(w,h); this.camera.aspect = w/h; this.camera.updateProjectionMatrix(); this.w = w; this.h = h; }
+  // Images par seconde, comptées sur une demi-seconde. Sous un menu l'image est figée : on ne compte pas
+  meter(now) { const m = this.mt ??= { t:now, n:0 }; if (this.still || this.mode==='menu' || now-m.t > 5000) { m.t = now; m.n = 0; return; } m.n++; const d = now-m.t; if (d < 500) return; const t = `${Math.round(m.n*1000/d)} FPS`; m.t = now; m.n = 0; if (t!==m.s) { m.s = t; for (const e of document.querySelectorAll('.info .fps')) e.textContent = t; } }
   // Qualité automatique : un cran en moins après deux mesures lentes, rendu quand le jeu tient les 60 images
   steps() { const q = this.quality(), sharp = r => Math.min(devicePixelRatio||1, q.pr) > r; return [q.post && (q => q.ao = false), sharp(1.25) && (q => q.pr = 1.25), q.post && (q => q.post = false), sharp(1) && (q => q.pr = 1), q.shadows && (q => q.shadows = false)].filter(Boolean); }
   auto(dt) {
@@ -274,7 +277,7 @@ class Game {
     r.toneMappingExposure = e*(this.eye||1)*(this.q.post ? 1 : -1); f(); r.toneMappingExposure = e; for (const m of fixe) m.castShadow = true; }
   tick(now=performance.now()) {
     if (this.lost) return; const real = Math.max(0,(now-this.clock)/1000); this.clock = now; this.sm = this.sm && real < .05 && Math.abs(real-this.sm) < .012 ? this.sm+(real-this.sm)*.15 : Math.min(.05,real); const dt = this.sm; // durée lissée : mouvement régulier
-    this.time = (this.time||0)+dt; this.update(dt); this.auto(real);
+    this.time = (this.time||0)+dt; this.update(dt); this.auto(real); this.meter(now);
     const pose = this.poses?.shift(); if (pose) { pose(); this.stillT = undefined; } // une photo au plus par image, juste avant que le magasin reprenne tout le canvas
     // Sous l'ordinateur ou la pause, l'image reste en place et n'est refaite que deux fois par seconde
     const still = this.still = !this.inspect.open && !this.dream.open && !this.skin.isOpen && (this.desk.isOpen || this.mode==='menu' && this.paused); if (this.mue) { if (performance.now() > this.mue || this.renderer.info.programs.every(p => p.isReady())) { this.mue = 0; this.amb.gel = false; this.stillT = undefined; } else if (still) return; } if (!still) this.stillT = undefined; else if (this.stillT !== undefined && this.time-this.stillT < .5) return; else this.stillT = this.time;

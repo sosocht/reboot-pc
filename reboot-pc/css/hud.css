@@ -2,8 +2,13 @@
 #hud{position:fixed;inset:0;pointer-events:none}
 #hud button,#stick{pointer-events:auto}
 
-/* Objectif, en haut à gauche */
-.goal{position:absolute;z-index:1;top:1rem;left:1rem;width:max-content;max-width:min(19rem,30vw);padding:.75rem 1rem .85rem;display:grid;grid-template-columns:1fr auto;align-items:start;column-gap:.8rem}
+/* Images par seconde et version, tout en haut à gauche ; à l'établi, à côté des boutons du haut */
+.info{display:flex;align-items:center;gap:.7rem;width:max-content;padding:.2rem .85rem;font-size:.86rem;line-height:1.4;white-space:nowrap;pointer-events:none}.glass.s.info{border-radius:var(--pill)}
+.info .fps{min-width:3.9em;font-weight:620}.info .rel{font-style:normal;font-weight:560;color:var(--ink2)}
+#hud>.info{position:absolute;z-index:1;top:.7rem;left:1rem}
+
+/* Objectif, juste en dessous */
+.goal{position:absolute;z-index:1;top:2.75rem;left:1rem;width:max-content;max-width:min(19rem,30vw);padding:.75rem 1rem .85rem;display:grid;grid-template-columns:1fr auto;align-items:start;column-gap:.8rem}
 .goal #goalText{grid-column:1;grid-row:1;font-size:1.02rem;font-weight:620;line-height:1.25;letter-spacing:-.015em}
 .goal #goalNum{grid-column:2;grid-row:1;font-size:.86rem;line-height:1.5;color:var(--ink3);white-space:nowrap}
 .goal .bar{grid-column:1/-1;margin-top:.55rem;height:.28rem}

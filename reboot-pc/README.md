@@ -42,6 +42,7 @@ Les parties de la phase 1 (format 1) sont converties au chargement.
 6. Vendeur, magasinier, technicien, succès, choix du personnage.
 
 ### Dernière version
+- En haut à gauche : images par seconde (`meter` dans `main.js`) et version du jeu (`js/data/version.js`, une ligne par grosse mise à jour : L13 = 13 lignes).
 - Réputation : 10 étoiles (`O.STARS`). Au-delà de la 5e, les réparations sont mieux payées.
 - Quêtes d’après 5 étoiles (`QUESTS` dans `people.js`) : cinq de portables (`LAPHARD`), puis deux de PC fixes très abîmés (`PCHARD` : `bad` les pannes, `off` les pièces non vissées, `swap` la mauvaise pièce). `planDay` envoie leurs clients, `R.asks` dit ce que le client veut en plus (`b.want`, `b.keep`). Le technicien ne prend pas ces deux PC (`O.master`).
 - PC portables : clients et rayon « Portables » dès la quête des 5 étoiles (`O.laps`). Pannes `lap*` dans `people.js`, cases `LAPTOP` dans `catalog.js`. Le technicien n'y touche pas. Leurs pièces (`R.LAPONLY`, dont la carte mère `lmb`) se voient tout en bas de chaque rayon, sous cadenas avant cette quête (`O.locked`). Un vieux portable sans `lmb` la reçoit au chargement (`repair.js`).
