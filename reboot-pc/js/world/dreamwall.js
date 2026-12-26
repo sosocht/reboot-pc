@@ -9,12 +9,12 @@ const F = '"Barlow Condensed",sans-serif';
 // Un grand cadre au milieu, quatre autour : [x, y, largeur, hauteur]
 const PLACE = [[0,1.73,.62,.82],[-.575,1.9525,.4,.375],[.575,1.9525,.4,.375],[-.575,1.5075,.4,.375],[.575,1.5075,.4,.375]];
 
-export function dreamWall(photo) {
-  const g = new THREE.Group(), b = new Batch(), glow = [], black = new THREE.MeshStandardMaterial({ color:'#0d0e12', roughness:.64, metalness:.55 }), spots = [];
+export function dreamWall() {
+  const g = new THREE.Group(), b = new Batch(), glow = [], black = new THREE.MeshStandardMaterial({ color:'#0d0e12', roughness:.64, metalness:.55 }), spots = [], cadres = []; // cadres noirs (le mur n'est pas dans la vue du titre), remplis quand les photos arrivent
   g.position.set(WALL.x,0,WALL.z); g.rotation.y = -Math.PI/2;
   const bright = (m,k) => { glow.push([m,k]); m.emissiveIntensity = 0; return m; };
   DREAMS.forEach((d,i) => {
-    const [x,y,w,h] = PLACE[i], t = .022, D = .05, tex = new THREE.CanvasTexture(photo(i, Math.round(w*1100), Math.round(h*1100))); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const [x,y,w,h] = PLACE[i], t = .022, D = .05, c = document.createElement('canvas'), tex = new THREE.CanvasTexture(c); c.width = Math.round(w*1100); c.height = Math.round(h*1100); cadres.push(tex); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     for (const s of [-1,1]) { b.add(G.rbox(t,h+t*2,D,.003), black, x+s*(w/2+t/2),y,D/2); b.add(G.rbox(w,t,D,.003), black, x,y+s*(h/2+t/2),D/2); } b.add(G.box(w,h,.01), black, x,y,.006);
     const pic = new THREE.Mesh(G.plane(w,h), bright(new THREE.MeshStandardMaterial({ color:'#101114', roughness:.62, map:tex, emissive:'#fff', emissiveMap:tex }), 1)); pic.position.set(x,y,.031); g.add(pic);
     // lueur du caisson sur le mur
@@ -25,6 +25,7 @@ export function dreamWall(photo) {
   neon('PC DE RÊVE DE SOUHEIL',1.55,.19,164,'#2f6bff',2.335,.95,true);
   neon('Prière de ne pas baver sur la vitre',.42,.045,104,'',1.245,0,false);
   b.flush(g); let now = -1;
-  return { g, spots, tick(k) { if (k === now) return; now = k; for (const [m,v,p] of glow) m[p||'emissiveIntensity'] = v*k; } };
+  const fill = L => cadres.forEach((t,i) => { if (L[i]) { t.image.getContext('2d').drawImage(L[i],0,0,t.image.width,t.image.height); t.needsUpdate = true; } });
+  return { g, spots, fill, tick(k) { if (k === now) return; now = k; for (const [m,v,p] of glow) m[p||'emissiveIntensity'] = v*k; } };
 }
 let halo; const haloTex = () => halo ??= canvasTex(128,128,(x) => { const g = x.createRadialGradient(64,64,10,64,64,64); g.addColorStop(0,'#fff'); g.addColorStop(.5,'#777'); g.addColorStop(1,'#000'); x.fillStyle = g; x.fillRect(0,0,128,128); });

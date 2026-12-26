@@ -23,7 +23,6 @@ function bounds(o, c) {
 }
 // Les photos sont toutes prêtes dans assets/packs/photos.js (elles étaient refaites en 3D à chaque lancement : des dizaines de secondes de calcul, 80 Mo). Demandées derrière l'écran titre, qui n'en montre aucune.
 let PHOTOS = {}, REVES = [], la = false, demande; const IMG = {}, URL_ = id => `data:image/webp;base64,${PHOTOS[id]}`;
-export const photosLa = () => la;
 export const photos = () => demande ??= (async () => { for (let n=0;n<3 && !la;n++) { try { const m = await import('../../assets/packs/photos.js'+(n ? '?'+n : '')); PHOTOS = m.default; REVES = m.REVES || []; break; } catch (e) { console.warn('photos', e); await new Promise(f => setTimeout(f,1500)); } }
   await Promise.all(Object.keys(PHOTOS).map(id => new Promise(ok => { const i = IMG[id] = new Image(); i.onload = i.onerror = ok; i.src = URL_(id); }))); la = true; })();
 // Les cinq PC de rêve, encadrés au mur

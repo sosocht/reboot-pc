@@ -75,7 +75,7 @@ class Game {
     this.M = await makeMaterials(step); this.makeThumbs(); await step();
     if (modeste) document.documentElement.classList.add('modeste'); const q = this.q = this.debut(); this.low = coarse || this.prefs.quality==='low'; this.garage = new Garage(this.scene, this.M, { shadows:q.shadows, shadowSize:coarse?1024:2048 }); this.monitor = new Monitor(this.scene, BENCH.screen); await step();
     this.input = new Input(canvas); this.input.sens = this.prefs.sens; this.player = new Player(this.scene, this.camera, this.input, this.garage.colliders, reduced); this.bench = new Bench(this); this.shop = new Shop(this); this.player.route = (...a) => this.shop.nav.path(...a); this.placer = new Placer(this); this.dlg = new Dialogs(this); this.desk = new Desk(this); this.radio = new Radio(); this.radioP = new RadioPanel(this);
-    this.inspect = new Inspector(this); this.dream = new DreamRoom(this); this.cadres = []; this.wall = dreamWall((i,w,h) => this.cadre0(i,w,h)); this.scene.add(this.wall.g); this.skin = new SkinScreen(this); this.radio3d = radioModel(this.M); this.radio3d.position.set(.74,BENCH.y,-3.24); this.radio3d.rotation.y = -.35; this.scene.add(this.radio3d); this.stockProps(); this.amb = new Ambience(r, this.scene, this.garage, env); this.post(); this.applyQuality(); this.wire(); this.touchUi(); await ready(k => $('loadBar').style.width = `${50+k*35}%`); addEventListener('resize', () => this.resize()); this.resize(); this.watchDensity();
+    this.inspect = new Inspector(this); this.dream = new DreamRoom(this); this.wall = dreamWall(); this.scene.add(this.wall.g); this.skin = new SkinScreen(this); this.radio3d = radioModel(this.M); this.radio3d.position.set(.74,BENCH.y,-3.24); this.radio3d.rotation.y = -.35; this.scene.add(this.radio3d); this.stockProps(); this.amb = new Ambience(r, this.scene, this.garage, env); this.post(); this.applyQuality(); this.wire(); this.touchUi(); await ready(k => $('loadBar').style.width = `${50+k*35}%`); addEventListener('resize', () => this.resize()); this.resize(); this.watchDensity();
     canvas.addEventListener('webglcontextlost', () => { this.saveNow(); this.store.push(); this.lost = true; this.input.unlock(); this.askLost(); }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; show($('confirm'),false); const old = this.env; this.env = new THREE.PMREMGenerator(r).fromEquirectangular(envTexture()).texture; /* les reflets vivent dans la carte graphique : à refaire */ for (const s of [this.scene,this.inspect.scene,this.dream.scene,this.skin.scene]) if (s?.environment===old) s.environment = this.env; this.amb.reset(this.env); this.applyQuality(); });
     setVolume(this.prefs.vol); this.load(this.store.local() || newState()); await this.premiere(); this.mode = 'menu'; this.menu('title'); for (const e of document.querySelectorAll('.info .rel')) e.textContent = RELEASE;
     $('loading').classList.add('gone'); setTimeout(() => $('loading').remove(), 700); this.clock = performance.now(); r.setAnimationLoop(t => this.tick(t));
@@ -151,14 +151,12 @@ class Game {
     setTimeout(() => this.warmUp(),300); this.habille = (async () => { await this.need(); if (this.aHabiller) await warmLooks([this.state.skin],{ av:this.player.avatar }).catch(e => console.warn(e)); this.dress(); })(); await this.habille; this.photograph(); const tous = calm(400).then(folk) /* les corps des clients pèsent : pas pendant que « Jouer » répond */, fin = soon(900).then(() => sharpen(() => calm(30)));
     await soon(this.mode==='menu' ? 600 : 2500); /* « Jouer » déjà touché : les premiers pas d’abord */ await this.warmShaders(); await tous; await this.shop.prepare(); await this.warmSkin(); await this.desk.prepare(); await fin;
   }
-  // Mur de rêve : cadres noirs (il n'est pas dans la vue du titre), remplis quand les photos arrivent
-  cadre0(i, w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; this.cadres.push([i,c]); return c; }
   // Toi et ton équipe : ces corps-là doivent être arrivés avant de jouer
   cast() { const s = this.state; return [s.skin?.who,...s.team.map(t => ROLES[t.role]?.skin.who)]; }
   need() { return Promise.all(this.cast().map(person)); }
   get pret() { return this.cast().every(here); }
   // Les photos du catalogue n'ont pas à retenir « Jouer » : ce qui les attendait est complété à leur arrivée
-  async photograph() { await photos(); this.cartons(); const L = await reves(); for (const [i,c] of this.cadres.splice(0)) if (L[i]) { c.getContext('2d').drawImage(L[i],0,0,c.width,c.height); this.wall.g.traverse(o => { if (o.material?.map?.image===c) o.material.map.needsUpdate = true; }); } this.amb.sig = ''; /* reflets refaits avec elles */ for (const d of this.state.deco) if (d.items) this.showItems(d); for (const i of document.querySelectorAll('img[src^="data:image/gif"]')) i.src = this.thumbs[i.src.split('#')[1]] || i.src; this.stillT = undefined; }
+  async photograph() { await photos(); this.cartons(); this.wall.fill(await reves()); this.amb.sig = ''; /* reflets refaits avec elles */ for (const d of this.state.deco) if (d.items) this.showItems(d); for (const i of document.querySelectorAll('img[src^="data:image/gif"]')) i.src = this.thumbs[i.src.split('#')[1]] || i.src; this.stillT = undefined; }
   dress() { if (this.aHabiller && here(this.state.skin?.who)) { this.aHabiller = false; this.applySkin(); } if (!this.nus || !this.pret) return; this.nus = false; this.applySkin(); this.shop.team.reset(); }
   // Matières préparées en douce après le menu : pas d'à-coup à la première ouverture de l'établi, de la vue rapprochée ou du personnage
   async warmShaders() {
@@ -205,12 +203,12 @@ class Game {
       m.position.set(-4.06+r*.01,[.92,1.41,.43][b>>1]+h/2+.001,(b%2 ? -1.55 : -2.52)+.41-a-w/2); m.rotation.y = Math.PI/2+r*.06; m.castShadow = m.receiveShadow = true; this.pack3d.add(m); this.packed.push({ id, b, a, w, m }); }
     if (this.mode!=='load') this.cartons();
   }
-  // La face imprimée d'un carton demande la photo 3D de la pièce : jamais avant le titre, puis une à la fois (2 s d'image figée au démarrage)
+  // La face imprimée d'un carton : quand les photos sont arrivées, une à la fois
   async cartons() {
     if (this.imprime) return; this.imprime = true; await photos(); let o; const rate = new Set();
     while ((o = this.packed.find(o => !this.arts[o.id] && !rate.has(o.id)))) {
       const { id } = o, [w,h] = this.packs[CATALOG[id].slot]; await new Promise(f => setTimeout(f,30));
-      try { let pic; await this.photo(() => { pic = this.pics[id]; }); await pic?.decode?.(); this.arts[id] = boxArt(id,w*1000,h*1000,pic); } catch (e) { console.warn(e); rate.add(id); continue; }
+      try { this.arts[id] = boxArt(id,w*1000,h*1000,this.pics[id]); } catch (e) { console.warn(e); rate.add(id); continue; }
       for (const x of this.packed) if (x.id===id) x.m.material[1] = this.arts[id]; this.stillT = undefined;
     }
     this.imprime = false;
