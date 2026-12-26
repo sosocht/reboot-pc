@@ -148,7 +148,7 @@ class Game {
   async behind() {
     const calm = n => new Promise(f => setTimeout(f,this.mode==='menu' ? n : n*5)), soon = n => new Promise(f => setTimeout(f,n));
     const repos = async () => { await calm(20); while (coarse && this.mode!=='menu' && performance.now()-(this.touched||0) < 1500) await soon(500); }; // téléphone, en jeu : une photo fige l’image, seulement quand les doigts sont au repos
-    setTimeout(() => this.warmUp(),300); await this.need(); if (this.aHabiller) await warmLooks([this.state.skin],{ av:this.player.avatar }).catch(e => console.warn(e)); this.dress(); this.cartons(); const tous = folk(), fin = soon(900).then(() => sharpen(() => calm(30)));
+    setTimeout(() => this.warmUp(),300); await this.need(); if (this.aHabiller) await warmLooks([this.state.skin],{ av:this.player.avatar }).catch(e => console.warn(e)); this.dress(); this.cartons(); const tous = calm(400).then(folk) /* les corps des clients pèsent : pas pendant que « Jouer » répond */, fin = soon(900).then(() => sharpen(() => calm(30)));
     await soon(600); await this.warmShaders(); await this.warmWall(repos); await tous; await this.shop.prepare(); await this.warmSkin(); await this.desk.prepare(); await fin; await this.restPhotos(f => this.photo(f), repos);
   }
   // Téléphone : les cinq photos du mur de rêve (1,5 s de calcul), après le titre et une par une
