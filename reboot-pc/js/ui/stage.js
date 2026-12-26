@@ -50,7 +50,7 @@ import { showcase } from '../shop/showcase.js';
 const V = (x,y,z) => new THREE.Vector3(x,y,z);
 const sphere = (o, root) => { root.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o, true); return { c:root.worldToLocal(b.getCenter(V(0,0,0))), r:b.getSize(V(0,0,0)).length()/2 }; };
 // Angle de départ par pièce : la façade à droite, la vitre vers nous
-const VIEW = { case:[-.62,.2], motherboard:[-.3,.12], cpu:[-.3,.12], cooler:[-.42,.08], ram:[-.35,.16], ssd:[-.3,.1], psu:[-.35,.16], gpu:[-.36,.1], fan:[-.95,.08], lmb:[-.25,.35], lbat:[-.25,.35], lfan:[-.25,.35], lram:[-.25,.35] };
+const VIEW = { case:[-.62,.2], motherboard:[-.3,.12], cpu:[-.3,.12], cooler:[-.42,.08], ram:[-.35,.16], ssd:[-.3,.1], psu:[-.35,.16], gpu:[-.36,.1], fan:[-.95,.08], lmb:[-.25,.35], lbat:[-.25,.35], lfan:[-.25,.35], lgpu:[-.25,.35], lram:[-.25,.35] };
 // Câbles branchés sur la pièce : ils la suivent quand elle est dessinée par-dessus les parois
 const WIRES = { gpu:['pcie'], cooler:['cpufan'], fan:['sysfan'], psu:['atx','eps','pcie'], motherboard:['atx','eps','cpufan','sysfan','front'] };
 const pcView = (b) => { const v = new PCView(b); v.lap && v.display(true); v.run(true, b); v.hookup(); return v; };

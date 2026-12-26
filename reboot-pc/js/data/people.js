@@ -34,6 +34,7 @@ export const LAPFAULTS = [
   { id:'lapdust', labor:115, say:'Il souffle comme un avion et il me brûle les genoux.' },
   { id:'lappaste', labor:135, say:'Il s’éteint tout seul après quelques secondes.' },
   { id:'lapmb', labor:190, say:'Il est mort d’un coup. Même avec le chargeur, rien ne s’allume.' },
+  { id:'lapgpu', labor:150, say:'Des carrés de toutes les couleurs dansent sur l’écran dès que je joue.' },
   { id:'lapfan', labor:135, say:'Il est brûlant, et je n’entends plus le ventilateur.' },
 ];
 // Portables difficiles, apportés par les quêtes (un par quête). ids : les pièces à prévoir ; rep : réputation gagnée en plus

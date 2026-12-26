@@ -5,10 +5,10 @@ export const PARTS = ['motherboard','cpu','cooler','ram','ssd','psu','gpu','fan'
 export const NEEDS_SCREWS = ['motherboard','cooler','ssd','psu','gpu','fan'];
 // Un portable suit les mêmes règles qu'un PC, avec ses propres pièces : tout passe par ces trois fonctions
 export const isLap = b => CATALOG[b?.caseId]?.slot==='laptop', partsOf = b => isLap(b) ? LAPTOP : PARTS;
-const LAPSCREWS = ['lmb','lbat','lfan','ssd'], SCREWED = [...NEEDS_SCREWS,'lmb','lbat','lfan'];
+const LAPSCREWS = ['lmb','lbat','lfan','lgpu','ssd'], SCREWED = [...NEEDS_SCREWS,'lmb','lbat','lfan','lgpu'];
 export const LAPONLY = LAPTOP.filter(s => s !== 'ssd'); // le SSD, lui, va dans les deux
 export const screwsOf = b => isLap(b) ? LAPSCREWS : NEEDS_SCREWS;
-const ON_BOARD = ['cpu','cooler','ram','ssd','gpu'], NAMES = { cpu:'processeur', cooler:'refroidisseur', ram:'mémoire', ssd:'SSD', gpu:'carte graphique', lbat:'batterie', lfan:'ventilateur', lram:'mémoire' };
+const ON_BOARD = ['cpu','cooler','ram','ssd','gpu'], NAMES = { cpu:'processeur', cooler:'refroidisseur', ram:'mémoire', ssd:'SSD', gpu:'carte graphique', lbat:'batterie', lfan:'ventilateur', lgpu:'carte graphique', lram:'mémoire' };
 
 export const newBuild = (caseId='zenix_h5') => ({ caseId, panel:true, parts:{}, paste:false, cables:{}, tested:false });
 const ok = { ok:true };
@@ -71,7 +71,7 @@ export function advise(b0, id) {
     case 'gpu': if (p.length > box.maxGpu) return bad(`Trop longue de ${p.length-box.maxGpu} mm`); if (psu && loadOf(cpu, p) > psu.watts*.9) return warn('Trop gourmande pour cette alimentation'); return good(`Rentre, il reste ${box.maxGpu-p.length} mm`);
     case 'cooler': if (radOf(p) > box.rad) return bad(box.rad ? `Il faut un radiateur ${radOf(p)} mm : ce boîtier s’arrête à ${box.rad}` : 'Pas de place pour le radiateur'); if (p.height > box.maxCooler) return bad(`Trop haut de ${p.height-box.maxCooler} mm`); if (cpu && p.cools < cpu.tdp*.75) return warn(`Trop faible : le processeur chauffe à ${cpu.tdp} W`); return good(cpu ? `Assez fort pour ${cpu.tdp} W` : 'Rentre dans ce boîtier');
     case 'psu': { const l = loadOf(cpu, gpu); return l > p.watts*.9 ? warn(`Trop juste : ce PC demande ${l} W`) : good(cpu && gpu ? `Assez pour ce PC (${l} W)` : 'Rentre dans ce boîtier'); }
-    case 'lmb': case 'lbat': case 'lfan': case 'lram': return good('Va dans ce portable');
+    case 'lmb': case 'lbat': case 'lfan': case 'lgpu': case 'lram': return good('Va dans ce portable');
     default: return good('Compatible');
   }
 }
@@ -134,7 +134,7 @@ export function works(b, slot, part) {
 export const cost = b => CATALOG[b.caseId].buy + partsOf(b).reduce((n, s) => n + (get(b, s)?.buy || 0), 0);
 
 // Images par seconde en jeu (null tant qu'on ne peut pas savoir) et chaleur du processeur en pleine charge
-export const speed = b => { const g = get(b,'gpu'), c = get(b,'cpu'); return g && c ? Math.round(g.fps*c.perf*(get(b,'ram')?.gb >= 32 ? 1.04 : 1)) : null; };
+export const speed = b => { if (isLap(b)) return get(b,'lgpu')?.fps ?? null; const g = get(b,'gpu'), c = get(b,'cpu'); return g && c ? Math.round(g.fps*c.perf*(get(b,'ram')?.gb >= 32 ? 1.04 : 1)) : null; };
 const heat = (cpu, cooler) => Math.round(42 + cpu.tdp / cooler.cools * 38);
 // Soin du montage, montré par l'écran de test : processeur frais, réserve de courant, pas de poussière
 export const COOL = 70, SPARE = .75;
@@ -168,15 +168,17 @@ function diagnoseLap(b) {
   if (!p.lram) return fail('beep','lram','Écran noir et trois bips.','Trois bips : il cherche sa mémoire.');
   if (p.lram.loose) return fail('beep','lramloose','Écran noir et trois bips.','La barrette est là. Est-elle bien enfoncée ?');
   if (p.lram.bad) return fail('beep','badlram','Écran noir et trois bips.','La barrette est bien enfoncée. Essaie avec une autre.');
+  if (!p.lgpu) return fail('beep','lgpu','Écran noir et trois bips.','La mémoire répond. Qui dessine les images ?');
   if (!p.lfan) return fail('hot','lfan','Il s’éteint au bout de quelques secondes.','Rien ne refroidit le processeur.');
   if (!b.paste) return fail('hot','lpaste','La température grimpe d’un coup, puis il s’éteint.','Il manque quelque chose entre le processeur et le cuivre.');
   if (!p.ssd || p.ssd.bad) return fail('bios', p.ssd ? 'badssd' : 'ssd','Message à l’écran : « Aucun disque trouvé ».', p.ssd ? 'Le SSD est bien posé, mais personne ne répond.' : 'Où est rangé le système ?');
   if (p.lfan.bad) return { ...fail('stress','badlfan','Il chauffe, et on n’entend aucun souffle.','L’air ne bouge plus. Quelle pièce le pousse ?'), temp:101 };
   if (b.dust > (b.dusty ? .2 : .7)) return { ...fail('stress','dust','Il souffle très fort et tout ralentit.','Regarde le ventilateur et les ailettes. L’air passe-t-il encore ?'), temp:96 };
+  if (p.lgpu.bad) return { ...fail('stress','badlgpu','Des carrés de couleur apparaissent à l’écran.','Qui dessine les images ?'), temp:63 };
   if (LAPSCREWS.some(s => p[s] && !p[s].secured)) return { ...fail('stress','loose','Ça marche, mais quelque chose bouge dedans.','Vérifie que chaque pièce est bien vissée.'), temp:66 };
   if (b.keep && !p[b.keep]?.own) return { ...fail('stress','keep','Il marche, mais ce n’est plus son disque.','Ses photos sont sur l’ancien : remets le SSD du client.'), temp:61 };
   const miss = lacks(b); if (miss) return { ...fail('stress','want',...WISH[miss](WANT[miss](b),b.want[miss])), temp:61 };
-  return { ok:true, stage:'done', code:'ok', temp:b.dust > .05 ? 68 : 61 };
+  return { ok:true, stage:'done', code:'ok', temp:b.dust > .05 ? 68 : 61, fps:speed(b) };
 }
 export function diagnose(b) {
   if (isLap(b)) return diagnoseLap(b);

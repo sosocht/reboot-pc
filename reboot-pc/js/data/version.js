@@ -18,5 +18,6 @@ export const UPDATES = [
   'Trois parties enregistrées',
   'Version téléphone',
   'Plein écran sur téléphone, sous les boutons de Claude',
+  'Portables à monter : boîtiers, cartes graphiques et SSD',
 ];
 export const RELEASE = `L${UPDATES.length}`;

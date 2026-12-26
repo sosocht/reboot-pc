@@ -1,7 +1,7 @@
 // Listes de pièces (stock, choix à l’établi, ordinateur) et panneau du stock. Méthodes ajoutées à UI par ui.js.
 import { $, show, el, eur, focusMark, refocus } from './dom.js';
 import { cartBar, cartView, stepper, label } from './cart.js';
-import { CATALOG, SLOT_INFO } from '../data/catalog.js';
+import { CATALOG, SLOT_INFO, isCase } from '../data/catalog.js';
 import * as O from '../shop/orders.js';
 import { BRAND, logo } from '../assembly/brands.js';
 
@@ -15,7 +15,7 @@ const brandMark = name => {
 };
 // ---------- Recherche : chaque mot tapé doit commencer un mot de la fiche (« ram » ne trouve pas « Panorama »)
 const plain = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/(\d) ?(to|go|mm|w)(?![a-z])/g,'$1$2'), wordsOf = t => plain(t).split(/[^a-z0-9]+/).filter(Boolean);
-const ALIAS = { case:'boitier tour pc', motherboard:'carte mere', cpu:'processeur cpu', cooler:'refroidissement ventirad', ram:'memoire ram barrette', ssd:'stockage ssd disque', psu:'alimentation alim psu', gpu:'carte graphique gpu', fan:'ventilateur', lmb:'carte mere portable processeur', lbat:'batterie portable', lfan:'ventilateur portable', lram:'memoire ram barrette portable', aio:'watercooling liquide eau', loop:'watercooling liquide eau' };
+const ALIAS = { case:'boitier tour pc', motherboard:'carte mere', cpu:'processeur cpu', cooler:'refroidissement ventirad', ram:'memoire ram barrette', ssd:'stockage ssd disque', psu:'alimentation alim psu', gpu:'carte graphique gpu', fan:'ventilateur', lmb:'carte mere portable processeur', lbat:'batterie portable', lfan:'ventilateur portable', lram:'memoire ram barrette portable', lgpu:'carte graphique gpu portable', laptop:'boitier portable ordinateur', aio:'watercooling liquide eau', loop:'watercooling liquide eau' };
 const hayOf = i => i.hay ??= (() => { const p = CATALOG[i.id], t = `${i.brand||''} ${i.name||''}`; return [...wordsOf(t), wordsOf(i.name||'').join(''), ...wordsOf([...(i.spec||[]).filter(s => !/max$/.test(s)), ALIAS[p?.slot]||'accessoire', p?.slot==='cpu' ? t.replace(/.*Core (\d).*/,'i$1') : '', ALIAS[p?.kind]||'', p?.tier==='elite'?'elite':''].join(' '))]; })();
 const finds = (i, words) => words.every(w => hayOf(i).some(h => h.startsWith(w)));
 
@@ -38,7 +38,7 @@ export function cmpPanel(s, ids, cur, o) {
     const v = P.map(p => p[k] ?? 0); if (v.every(q => !q) ) continue; grid.append(el('span','cmpName',name));
     v.forEach((q,i) => { const other = v[1-i], best = way && q!==other && (q>other)===(way>0), c = el('span',`cmpVal${best?' best':''}`), diff = q-other; c.append(el('b','',write(q))); if (i===1 && way && diff && typeof q==='number') c.append(el('em',best?'up':'down',`${diff>0?'+':'−'}${k==='perf' ? Math.abs(Math.round(q*100)-Math.round(other*100)) : write(Math.abs(diff))}`)); grid.append(c); });
   }
-  grid.append(el('span','cmpName','En stock')); ids.forEach(id => { const n = CATALOG[id].slot==='case' ? s.cases.filter(q => q===id).length : s.stock[id]||0; grid.append(el('span','cmpVal',String(n))); });
+  grid.append(el('span','cmpName','En stock')); ids.forEach(id => { const n = isCase(id) ? s.cases.filter(q => q===id).length : s.stock[id]||0; grid.append(el('span','cmpVal',String(n))); });
   grid.append(el('span')); ids.forEach(id => { const cell = el('div','cmpBuy'), draw = () => { if (s.cart[id]) return cell.replaceChildren(stepper(s,id,() => { draw(); o.changed(); })); const b = el('button','main','Ajouter'); b.type = 'button'; b.onclick = () => { O.addCart(s,id); draw(); o.changed(); cell.querySelector('button')?.focus(); }; cell.replaceChildren(b); }; draw(); grid.append(cell); });
   panel.append(head, grid); return panel;
 }
@@ -60,7 +60,7 @@ const NOTE = { 'Pièce du client. Elle est gratuite.':'Retirée de son PC', 'Dé
 const nb = t => String(t).replace(/(\d) (?=(?:mm|cm|W|Go|To)(?![\wÀ-ÿ]))/g,'$1\u00a0').replace(/ (?=max(?![\wÀ-ÿ]))/g,'\u00a0');
 // La mesure qui compte, rayon par rayon : [clé, mot, écriture, ce que la fiche dirait en double]
 const go = v => v>=1000 ? `${v/1000}\u00a0To` : `${v}\u00a0Go`, unit = u => v => `${v}\u00a0${u}`;
-export const METRIC = { gpu:['fps','En jeu',unit('i/s')], cpu:['perf','Puissance',v => String(Math.round(v*100))], cooler:['cools','Refroidit',unit('W'),/^Jusqu/], ram:['gb','Capacité',go,/Go$/], ssd:['gb','Capacité',go,/(To|Go)$/], lram:['gb','Capacité',go,/Go$/], lbat:['wh','Réserve',unit('Wh'),/Wh$/], psu:['watts','Fournit',unit('W'),/W$/], case:['maxGpu','Carte max',unit('mm'),/mm max$/] };
+export const METRIC = { gpu:['fps','En jeu',unit('i/s')], cpu:['perf','Puissance',v => String(Math.round(v*100))], cooler:['cools','Refroidit',unit('W'),/^Jusqu/], ram:['gb','Capacité',go,/Go$/], ssd:['gb','Capacité',go,/(To|Go)$/], lgpu:['fps','En jeu',unit('i/s')], lram:['gb','Capacité',go,/Go$/], lbat:['wh','Réserve',unit('Wh'),/Wh$/], psu:['watts','Fournit',unit('W'),/W$/], case:['maxGpu','Carte max',unit('mm'),/mm max$/] };
 const TOP = {}; for (const p of Object.values(CATALOG)) { const m = METRIC[p.slot]; if (m) TOP[p.slot] = Math.max(TOP[p.slot]||0, p[m[0]]); }
 // Une carte graphique ne donne pas le même chiffre partout : même calcul que le test (processeur, puis 32 Go de mémoire)
 export const boost = b => { const cpu = CATALOG[b?.parts.cpu?.id]; return cpu ? cpu.perf*(CATALOG[b.parts.ram?.id]?.gb>=32 ? 1.04 : 1) : 0; };
@@ -91,7 +91,7 @@ export const listUI = {
     $('pickTitle').textContent = title; box.classList.remove('inCart'); show(p,true); this.list($('pickTools'), box, items, id => { this.cmpSel = null; show(p,false); cb(id); }, look, { ...opt, pick:!!cb }); const T = $('pickTools'); if (T.querySelector('.chips')) p.querySelector('header').after(T); else $('pickClose').before(T); /* sans rayons, le tri vit dans la ligne du titre : rien ne peut passer dessous */ this.pickBar(opt.bar); $('pickSum').textContent = opt.sum ? `Valeur ${eur(opt.sum)}` : cb && this.cmpSel?.length===1 ? 'Choisis une 2e pièce' : ''; this.hush(); box.scrollTop = top; if (mark) refocus(box,mark); else if (cb) box.querySelector('button.opt:not(:disabled)')?.focus({ preventScroll:true });
   },
   cmpPick(id, items, redraw) {
-    const s = this.state(), slot = CATALOG[id].slot, b = s.build, cur = b && (slot==='case' ? b.caseId : b.parts[slot]?.id), sel = this.cmpSel;
+    const s = this.state(), slot = CATALOG[id].slot, b = s.build, cur = b && (isCase(id) ? b.caseId : b.parts[slot]?.id), sel = this.cmpSel;
     this.cmpSel = sel.includes(id) ? sel.filter(x => x!==id) : sel.length ? [sel[0],id] : [id]; redraw();
     const ids = this.cmpSel.length===2 ? this.cmpSel : this.cmpSel[0]===id && CATALOG[cur] && cur!==id ? [cur,id] : null; if (!ids) return;
     const close = () => { this.cmpSel = []; this.cmpClose(); redraw(); $('pickList').querySelector(`[data-id="${id}"] .cmp`)?.focus({ preventScroll:true }); };
@@ -153,7 +153,7 @@ export const listUI = {
     const tx = el('span','tx'), top = el('span','brand'); top.append(brandMark(it.brand)); if ((it.tier||p?.tier)==='elite') top.append(el('i','elite','Élite')); tx.append(top, el('b','',it.name));
     const M = p && METRIC[p.slot], sp = el('span','spec'); (it.spec||[]).filter(t => !M?.[3]?.test(t)).slice(0,2).forEach(s => sp.append(el('em','',nb(s)))); tx.append(sp);
     // la pièce posée sur l'établi sert de repère
-    const bd = p && !opt.alone ? this.state().build : null, curId = bd && (p.slot==='case' ? bd.caseId : bd.parts[p.slot]?.id), cur = CATALOG[curId], mine = cur && cur===p && !String(it.id).startsWith('own:');
+    const bd = p && !opt.alone ? this.state().build : null, curId = bd && (isCase(it.id) ? bd.caseId : bd.parts[p.slot]?.id), cur = CATALOG[curId], mine = cur && cur===p && !String(it.id).startsWith('own:');
     if (mine) { row.classList.add('cur'); top.append(el('i','mine','Sur l’établi')); }
     if (M) tx.append(meter(p, cur, bd)); if (this.state().cart[it.id]) row.classList.add('incart');
     const meta = el('span','meta'); if (it.price != null) meta.append(el('span','price',it.price ? eur(it.price) : 'Gratuit'));

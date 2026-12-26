@@ -1,6 +1,6 @@
 // L'ordinateur du magasin : un écran de gestion plein écran (pièces, commandes, travaux, meubles, équipe, comptes).
 import { de, petit } from '../data/people.js';
-import { CATALOG, SLOT_INFO, idsFor } from '../data/catalog.js';
+import { CATALOG, SLOT_INFO, idsFor, isCase, forLap, LAPITEMS } from '../data/catalog.js';
 import { GOODS, ACC } from '../data/goods.js';
 import { UPGRADES, UP_GROUPS, RENT } from '../data/upgrades.js';
 import { DECOR, DECOR_CATS } from '../data/decor.js';
@@ -21,7 +21,7 @@ import { dress } from '../player/looks.js';
 const TABS = [['parts','Pièces'],['orders','Commandes'],['works','Travaux'],['furniture','Meubles'],['team','Équipe'],['books','Comptes']];
 const CATS = [['elite','Élite'],['case','Boîtiers'],['motherboard','Cartes mères'],['cpu','Processeurs'],['cooler','Refroidissement'],['ram','Mémoire'],['ssd','Stockage'],['psu','Alimentations'],['gpu','Cartes graphiques'],['fan','Ventilateurs'],['lap','Portables'],['acc','Accessoires']], MINE = ['mine','Mes pièces'];
 // Les pièces de portable, et le rayon où chacune se montre aussi, tout en bas
-const LAPSLOTS = R.LAPONLY, LAPIN = { lmb:['motherboard','cpu'], lbat:['psu'], lfan:['cooler','fan'], lram:['ram'] };
+const LAPSLOTS = R.LAPONLY, LAPIN = { lmb:['motherboard','cpu'], lbat:['psu'], lfan:['cooler','fan'], lgpu:['gpu'], lram:['ram'], laptop:['case'], ssd:['ssd'] };
 const plural = (n, a, b=a+'s') => `${n} ${n>1?b:a}`;
 // Les rayons que touche chaque demande de client, et l'état d'une pièce du montage conseillé
 const NEED_SLOTS = { fps:['gpu','cpu'], gb:['ram'], ssd:['ssd'], cores:['cpu'], gpuBrand:['gpu'], liquid:['cooler'], loop:['cooler'], coolant:['cooler'], case:['case'] };
@@ -135,13 +135,13 @@ export class Desk {
     const head = el('div','dHint'), hint = el('p'), miss = this.missing(), bench = miss ? 'Il manque à ton montage' : s.build ? `Comparé à ton établi : boîtier ${info(s.build.caseId).name}.` : b ? 'Pose ton PC sur l’établi pour voir ce qui rentre.' : 'Pose un boîtier sur l’établi pour voir ce qui rentre.'; head.append(hint); if (miss) head.append(miss);
     if (s.box.length) { const n = {}; for (const id of s.box) n[id] = (n[id]||0)+1; const c = el('p','dBox'); c.title = Object.entries(n).map(([id,q]) => `${q>1?`${q} × `:''}${info(id).brand} ${label(info(id))}`).join(', '); c.append(el('b','','Carton près de la porte'), el('span','',` : ${plural(s.box.length,'article')} à déballer`)); head.append(c); }
     box.append(head);
-    const ids = [...CATS.flatMap(([k]) => k==='acc' ? [] : k==='lap' ? LAPSLOTS.flatMap(idsFor) : idsFor(k)), ...Object.keys(GOODS).filter(id => GOODS[id].lvl<=lv || s.goods[id]>0)];
+    const ids = [...CATS.flatMap(([k]) => k==='acc' ? [] : k==='lap' ? LAPITEMS : idsFor(k)), ...Object.keys(GOODS).filter(id => GOODS[id].lvl<=lv || s.goods[id]>0)];
     const items = ids.map(id => {
-      const p = info(id), part = !!CATALOG[id], it = g.item(id), qty = part ? (p.slot==='case' ? s.cases.filter(x => x===id).length : s.stock[id]||0) : s.goods[id]||0;
+      const p = info(id), part = !!CATALOG[id], it = g.item(id), qty = part ? (isCase(id) ? s.cases.filter(x => x===id).length : s.stock[id]||0) : s.goods[id]||0;
       const way = s.box.filter(x => x===id).length, shut = O.locked(s,id), fit = part && !shut && s.build ? g.adviseFor(id) : null;
       const notes = []; if (!part) notes.push(`Revente ${eur(p.sell)}`); if (way) notes.push(`${way} dans le carton`);
       const buttons = shut || !part && p.lvl>lv ? [] : [s.cart[id] ? { step:id, run:() => { this.g.saveNow(); this.refresh(); } } : { label:'Mettre dans le panier', run:() => this.add(id) }];
-      return { ...it, id, cat:!part ? 'acc' : LAPSLOTS.includes(p.slot) ? 'lap' : p.slot, price:p.buy, qty, fit, note:notes.join(' · ')||null, see:() => this.examine(id), buttons, lock:shut ? `Disponible à la quête ${questNo('crown')}` : null };
+      return { ...it, id, cat:!part ? 'acc' : forLap(id) ? 'lap' : p.slot, price:p.buy, qty, fit, note:notes.join(' · ')||null, see:() => this.examine(id), buttons, lock:shut ? `Disponible à la quête ${questNo('crown')}` : null };
     });
     const list = el('div','dGrid'); box.append(list);
     // « Pour Léa » : les pièces qui répondent à sa demande
@@ -149,7 +149,7 @@ export class Desk {
     const locked = Object.values(GOODS).filter(x => x.lvl>lv).length, more = locked && el('p','dMore',`${plural(locked,'autre accessoire','autres accessoires')} avec plus d’étoiles.`);
     // « Pour Léa » ne compare pas à l'établi : l'avis parlerait d'un autre PC
     const same = !!o && s.build?.order===o.id, onDraw = c => { const her = c==='need', mine = c==='mine'; list.classList.toggle('forNeed', her && !same); if (miss) miss.hidden = her || mine || c==='acc'; hint.hidden = c==='acc'; /* un écran ne se compare pas à l’établi */ hint.textContent = her ? `Ce qui répond à la demande ${de(o.name)}.` : mine ? 'Tout ce que tu as en réserve.' : bench; if (more) more.hidden = c!=='all' && c!=='acc'; };
-    g.ui.list(this.tools, list, items, null, null, { key:'desk', cats, counts:true, compare:{ has:id => this.cmp.includes(id), run:id => this.compare(id) }, sets:{ mine:own, ...Object.fromEntries(CATS.map(([k]) => [k,new Set(LAPSLOTS.filter(x => LAPIN[x].includes(k)).flatMap(idsFor))])), ...Object.fromEntries(ACC.map(([k]) => ['r_'+k,new Set(Object.keys(GOODS).filter(id => GOODS[id].rayon===k))])), ...(o && { need:this.needSet(o) }) }, sub:{ mine:RAYONS, acc:ACC.map(([k,l]) => ['r_'+k,l]) }, empties:{ mine:'Tu n’as encore aucune pièce en réserve.' }, solo:c => c==='need' && !same, search:true, pick:false, cat:this.cat, empty:'Rien dans ce rayon pour l’instant.', onDraw }); this.cat = undefined;
+    g.ui.list(this.tools, list, items, null, null, { key:'desk', cats, counts:true, compare:{ has:id => this.cmp.includes(id), run:id => this.compare(id) }, sets:{ mine:own, ...Object.fromEntries(CATS.map(([k]) => [k,new Set(LAPITEMS.filter(id => LAPIN[CATALOG[id].slot].includes(k)))])), ...Object.fromEntries(ACC.map(([k]) => ['r_'+k,new Set(Object.keys(GOODS).filter(id => GOODS[id].rayon===k))])), ...(o && { need:this.needSet(o) }) }, sub:{ mine:RAYONS, acc:ACC.map(([k,l]) => ['r_'+k,l]) }, empties:{ mine:'Tu n’as encore aucune pièce en réserve.' }, solo:c => c==='need' && !same, search:true, pick:false, cat:this.cat, empty:'Rien dans ce rayon pour l’instant.', onDraw }); this.cat = undefined;
     if (more) box.append(more);
   }
   // Une pastille par emplacement vide. Le titre au-dessus dit où est la pièce : la couleur seule ne se devinait pas
@@ -163,7 +163,7 @@ export class Desk {
   add(id) { O.addCart(this.s,id); this.g.saveNow(); this.refresh(); }
   // ---------- Comparer deux pièces du même rayon. Avec une pièce déjà sur l'établi, un seul clic suffit
   compare(id) {
-    const slot = CATALOG[id].slot, b = this.s.build, cur = b && (slot==='case' ? b.caseId : b.parts[slot]?.id);
+    const slot = CATALOG[id].slot, b = this.s.build, cur = b && (isCase(id) ? b.caseId : b.parts[slot]?.id);
     if (this.cmp.includes(id)) this.cmp = this.cmp.filter(x => x!==id); else this.cmp = CATALOG[this.cmp[0]]?.slot===slot ? [this.cmp[0], id] : [id];
     this.refresh();
     if (this.cmp.length===1 && this.cmp[0]===id && cur && cur!==id && CATALOG[cur]) this.showCmp([cur,id], cur, id); else if (this.cmp.length===2) this.showCmp(this.cmp, cur, id);
@@ -313,7 +313,7 @@ export class Desk {
   }
   // used : ce que les clients d'avant ont déjà pris dans le stock, le carton et le panier
   plan(o, pc, used) {
-    const s = this.s, of = id => [CATALOG[id].slot==='case' ? s.cases.filter(x => x===id).length : s.stock[id]||0, s.box.filter(x => x===id).length, s.cart[id]||0], free = id => of(id).reduce((n,x) => n+x,0) > (used[id]||0);
+    const s = this.s, of = id => [isCase(id) ? s.cases.filter(x => x===id).length : s.stock[id]||0, s.box.filter(x => x===id).length, s.cart[id]||0], free = id => of(id).reduce((n,x) => n+x,0) > (used[id]||0);
     const fixed = pc ? { case:pc.caseId, ...Object.fromEntries(Object.entries(pc.parts).map(([k,v]) => [k,v.id])) } : {}, cout = p => Object.entries(p).reduce((n,[k,id]) => n+(fixed[k]===id || free(id) ? 0 : CATALOG[id].buy),0), idee = f => { const p = planBuild(o.need, f, free), q = p && cout(p) > O.room(s) && planBuild(o.need, f, free, false); return q && cout(q) <= O.room(s) ? q : p; } /* trop juste en caisse : le montage le moins cher */, p = idee(fixed) || pc && idee({}); if (!p) return null;
     return ['case',...Object.keys(SLOT_INFO).filter(k => p[k] && k!=='case')].map(slot => { const id = p[slot]; if (fixed[slot]===id) return { slot, id, st:'in' }; const n = used[id] = (used[id]||0)+1, [a,b,c] = of(id); return { slot, id, st:n<=a ? 'have' : n<=a+b ? 'way' : n<=a+b+c ? 'cart' : 'buy' }; });
   }

@@ -3,7 +3,7 @@ import { de } from '../data/people.js';
 import * as THREE from 'three';
 import * as R from './rules.js';
 import * as Mo from './models.js';
-import { CATALOG, SLOT_INFO, TRAY, LAPTRAY, CABLES, idsFor, fullName } from '../data/catalog.js';
+import { CATALOG, SLOT_INFO, TRAY, LAPTRAY, CABLES, idsFor, lapFor, fullName } from '../data/catalog.js';
 import { tween, ease, wait, until } from '../core/tween.js';
 import { sfx, loop } from '../core/audio.js';
 import { scrap } from '../core/assets.js';
@@ -18,7 +18,7 @@ import { eur, rem } from '../ui/dom.js';
 
 const LIE = BENCH.y+.114, STAND = BENCH.y+.243, HOVER = .17;
 // Ventirad et ventilo sont déjà hauts : tenus plus près, sinon ils sortent par le haut de l'image
-const HOVER_OF = { cooler:.085, fan:.07, lmb:.11, lbat:.11, lfan:.11, lram:.1 }, hov = slot => HOVER_OF[slot] ?? HOVER;
+const HOVER_OF = { cooler:.085, fan:.07, lmb:.11, lbat:.11, lfan:.11, lgpu:.1, lram:.1 }, hov = slot => HOVER_OF[slot] ?? HOVER;
 const PLUGPOS = new THREE.Vector3();
 // Vis sur le flanc du boîtier : où se place la vue, et de combien on se décale pour que le bras arrive
 export const FLANK = { th:-.3, el:.9, r:.62, step:.2, dx:-.13, dy:0, dz:0 }; /* la main à gauche de la vis reste à droite de la fiche « Ton PC » */
@@ -28,7 +28,7 @@ const BIN = new THREE.Vector3(-.43,BENCH.y,-2.9), RIM = LIE+.16, GLASS = new THR
 // Pièces collées à la paroi arrière : on les décolle vers l'intérieur avant de les soulever (le rebord du haut dépasse de quelques millimètres)
 const INSET = { motherboard:.01, fan:.008, gpu:.007, psu:.006 };
 // Bruit d'une pièce au moment exact où elle se pose ou s'enclenche (clips), et quand on la libère
-const SEAT = { motherboard:['put'], cpu:['clip','cpu'], cooler:['put','metal'], ram:['clip','ram'], ssd:['clip','ssd'], psu:['put','heavy'], gpu:['clip','gpu'], fan:['put','metal'], lmb:['put'], lbat:['put','metal'], lfan:['put','metal'], lram:['clip','ram'] };
+const SEAT = { motherboard:['put'], cpu:['clip','cpu'], cooler:['put','metal'], ram:['clip','ram'], ssd:['clip','ssd'], psu:['put','heavy'], gpu:['clip','gpu'], fan:['put','metal'], lmb:['put'], lbat:['put','metal'], lfan:['put','metal'], lram:['clip','ram'], lgpu:['clip','ssd'] };
 // Hauteur du passage du tournevis d'une vis à l'autre (par-dessus le ventirad)
 const HIGH = { cooler:.24, motherboard:.18 };
 const CLICKS = ['cpu','ram','ssd','gpu','lram'], seat = slot => { const [f,k] = SEAT[slot] || ['put']; sfx[f](k); };
@@ -213,7 +213,7 @@ export class Bench {
   // ---------- Choix dans la barre du bas
   pick(slot) {
     const b = this.b, ui = this.ui; if (this.busy || this.phase !== 'build') return; sfx.tap(); this.recentre();
-    if (slot==='laptop') { this.dropHand(); this.refresh(); return this.g.inspect.show(b.caseId,null,null); }
+    if (slot==='laptop') { this.dropHand(); this.refresh(); if (!this.repair && O.blank(b)) return this.chooseCase(); return this.g.inspect.show(b.caseId,null,null); }
     if (slot==='case') { this.dropHand(); if (b) this.refresh(); if (!b || !this.repair && !R.partsOf(this.b).some(x => b.parts[x])) return this.chooseCase(); this.g.inspect.show(b.caseId,null,null); if (!this.repair) ui.say('Pour changer de boîtier, démonte d’abord les pièces.'); return; } if (!b) return ui.say('Choisis d’abord un boîtier.','bad');
     if (b.parts[slot]) { if (!b.parts[slot].secured) ui.say('Il reste à visser cette pièce.'); else this.g.inspect.show(b.parts[slot].id, null, null); return; }
     const r = R.slotReady(b, slot); if (!r.ok) { ui.say(r.reason,'bad'); sfx.no(); return; }
@@ -226,7 +226,7 @@ export class Bench {
   choose(slot) {
     const g = this.g, s = g.state, b = this.b;
     const item = id => { const p = CATALOG[id]; return { id, thumb:this.th(id), logo:logoURL(p.brand), brand:p.brand, name:p.name, spec:p.spec, price:p.buy, perf:p.fps || p.perf*100 || p.watts || p.cools || p.gb || 0, fit:R.advise(b,id) }; };
-    const list = idsFor(slot).map(id => { const p = CATALOG[id], qty = s.stock[id]||0, coming = (s.box||[]).filter(x => x===id).length; return { ...item(id), qty, note:coming ? `${coming} dans le carton, près de la porte.` : '', buttons:qty ? [] : s.cart[id] ? [{ step:id, run:() => this.choose(slot) }] : [{ label:'Mettre dans le panier', main:true, run:() => { O.addCart(s,id); sfx.tap(); g.saveNow(); this.choose(slot); } }] }; }).sort((x,y) => RANK[x.fit.level]-RANK[y.fit.level] || !!y.qty-!!x.qty);
+    const list = (this.lap ? lapFor(slot) : [...idsFor(slot), ...lapFor(slot).filter(id => CATALOG[id].lap && s.stock[id]>0)]).map(id => { const p = CATALOG[id], qty = s.stock[id]||0, coming = (s.box||[]).filter(x => x===id).length; return { ...item(id), qty, note:coming ? `${coming} dans le carton, près de la porte.` : '', buttons:qty ? [] : s.cart[id] ? [{ step:id, run:() => this.choose(slot) }] : [{ label:'Mettre dans le panier', main:true, run:() => { O.addCart(s,id); sfx.tap(); g.saveNow(); this.choose(slot); } }] }; }).sort((x,y) => RANK[x.fit.level]-RANK[y.fit.level] || !!y.qty-!!x.qty);
     const own = b.aside?.[slot]; if (own) { const it = item(own.id); list.unshift({ ...it, id:'own:'+own.id, price:0, off:false, note:'Pièce du client. Elle est gratuite.', fit:{ level:`${it.fit.level} own`, text:it.fit.text } }); }
     const real = id => id.replace('own:',''), mine = id => id.startsWith('own:');
     g.ui.picker(SLOT_INFO[slot].label, list, id => this.take(real(id), mine(id)), id => { g.ui.picker(null); g.inspect.show(real(id), mine(id) || s.stock[id] ? () => this.take(real(id), mine(id)) : null, () => this.choose(slot)); }, { bar:() => g.openCart(() => this.choose(slot)) });
@@ -508,7 +508,7 @@ export class Bench {
   // Le bras passe par-dessus les parois du boîtier (couché ou debout). Si la pose du personnage les traverse, on cherche la plus proche qui ne le fait pas :
   // coude qui pivote, main qui plonge par-dessus le bord (autour du point qu'elle touche), main tournée sur le côté, épaule qui monte et s'avance (comme en se penchant : de face on ne voit que les bras)
   reliefs() {
-    const v = this.v, out = this.moving?.o, inn = o => o && o !== out && o !== this.plugObj, tall = [...['cooler','gpu','psu','fan'].map(k => v.parts[k]),...Object.values(v.cables)].filter(inn), low = ['motherboard','cpu','ram','ssd','lmb','lbat','lfan','lram'].map(k => v.parts[k]).filter(inn);
+    const v = this.v, out = this.moving?.o, inn = o => o && o !== out && o !== this.plugObj, tall = [...['cooler','gpu','psu','fan'].map(k => v.parts[k]),...Object.values(v.cables)].filter(inn), low = ['motherboard','cpu','ram','ssd','lmb','lbat','lfan','lgpu','lram'].map(k => v.parts[k]).filter(inn);
     const key = [...tall,...low].map(o => o.uuid).join()+(this.standK > .5)+v.position.x.toFixed(2)+(v.look||''); if (this.reliefOf === v && this.reliefKey === key) return; const pose = (this.standK > .5)+v.position.x.toFixed(2)+(v.look||''); v.updateMatrixWorld(true); if (this.reliefOf !== v || this.shellPose !== pose) { this.shellPose = pose; this.shell = this.heights([v.box], true); } this.reliefOf = v; this.reliefKey = key; this.bulk = this.heights(tall); this.flat = this.heights(low);
   }
   elbows(dt) {

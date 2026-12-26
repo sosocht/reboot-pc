@@ -93,17 +93,23 @@ export const CATALOG = {
   glacia_nova: { slot:'fan', tier:'elite', lux:true, brand:'Glacia', name:'Nova 120', buy:99, sell:119, spec:['120 mm','Blanc, double anneau'], style:'halo', frame:'pano_w' },
   glacia_infini: { slot:'fan', tier:'elite', lux:true, brand:'Glacia', name:'Infini 120', buy:169, sell:199, spec:['120 mm','Cadre doré, écran'], style:'screen', frame:'or' },
 
-  // PC portables des clients (jamais en vente) et leurs pièces : réparés à partir de 5 étoiles
-  lap_silver: { slot:'laptop', brand:'Azuro', name:'Book 15', buy:899, sell:949, spec:['PC portable','15 pouces'], tone:'#c9cdd2', keys:'#1b1d21' },
-  lap_night: { slot:'laptop', brand:'Nordik', name:'Air 15', buy:949, sell:999, spec:['PC portable','15 pouces'], tone:'#2f3f5e', keys:'#10131a' },
-  lap_black: { slot:'laptop', brand:'Corsaro', name:'Strix 15', buy:999, sell:1049, spec:['PC portable','15 pouces'], tone:'#26282c', keys:'#0d0e10' },
+  // PC portables : boîtiers vides à monter (les clients ont les trois premiers) et leurs pièces, à partir de 5 étoiles
+  lap_silver: { slot:'laptop', brand:'Azuro', name:'Book 15', buy:149, sell:179, spec:['Boîtier vide, 15 pouces','Écran et clavier compris'], tone:'#c9cdd2', keys:'#1b1d21' },
+  lap_night: { slot:'laptop', brand:'Nordik', name:'Air 15', buy:189, sell:225, spec:['Boîtier vide, 15 pouces','Écran et clavier compris'], tone:'#2f3f5e', keys:'#10131a' },
+  lap_black: { slot:'laptop', brand:'Corsaro', name:'Strix 15', buy:249, sell:295, spec:['Boîtier vide, 15 pouces','Écran et clavier compris'], tone:'#26282c', keys:'#0d0e10' },
+  lap_royal: { slot:'laptop', tier:'elite', brand:'Vertex', name:'Royale 15', buy:690, sell:795, spec:['Boîtier vide, 15 pouces','Doré, brossé'], tone:'#c9a045', keys:'#1b1d21' },
   azuro_lmb: { slot:'lmb', brand:'Azuro', name:'Carte Book 15', buy:179, sell:229, spec:['Pour portable','Processeur soudé'] },
   king_so16: { slot:'lram', brand:'Kingstar', name:'SO-DIMM 16 Go', buy:45, sell:59, spec:['Pour portable','16 Go'], gb:16 },
   cors_so32: { slot:'lram', brand:'Corsaro', name:'SO-DIMM 32 Go', buy:89, sell:112, spec:['Pour portable','32 Go'], gb:32 },
   azuro_bat: { slot:'lbat', brand:'Azuro', name:'Batterie 72 Wh', buy:59, sell:79, spec:['Pour portable','72 Wh'], wh:72 },
   calme_lap: { slot:'lfan', brand:'Calme!', name:'Ventilo portable', buy:39, sell:54, spec:['Pour portable','Caloduc en cuivre'] },
+  amdor_lg66: { slot:'lgpu', brand:'Amdor', name:'RX 7600M', buy:149, sell:179, spec:['Pour portable','75 W'], fps:78, watts:75, color:'#2a2c31', accent:'#ee5f1c' },
+  nvidor_lg40: { slot:'lgpu', brand:'Nvidor', name:'GX 4060M', buy:229, sell:269, spec:['Pour portable','85 W'], fps:104, watts:85, color:'#8d939b', accent:'#62b52c' },
+  nvidor_lg50: { slot:'lgpu', tier:'elite', brand:'Nvidor', name:'GX 5090M', buy:990, sell:1150, spec:['Pour portable','140 W'], fps:236, watts:140, color:'#d9a94e', accent:'#d9b266' },
+  kingstar_lap1: { slot:'ssd', lap:true, brand:'Kingstar', name:'Nano Portable 1 To', buy:69, sell:84, spec:['Pour portable','1 To'], gb:1000 },
+  sumsang_lap2: { slot:'ssd', lap:true, brand:'Sumsang', name:'Turbo Portable 2 To', buy:159, sell:189, spec:['Pour portable','2 To'], gb:2000 },
 };
-export const LAPTOP = ['lmb','lbat','lfan','lram','ssd']; // ce qui se change dans un portable
+export const LAPTOP = ['lmb','lbat','lfan','lgpu','lram','ssd']; // ce qui se change dans un portable
 
 export const SLOT_INFO = {
   case:{ label:'Boîtier', tip:'Le boîtier tient toutes les pièces. Il fixe la longueur maximum de la carte graphique.' },
@@ -121,9 +127,10 @@ export const SLOT_INFO = {
   lmb:{ label:'Carte mère', secure:'Visser', tip:'Dans un portable, le processeur est soudé dessus : on change le tout.' },
   lbat:{ label:'Batterie', secure:'Visser', tip:'La batterie donne le courant quand le chargeur est débranché.' },
   lfan:{ label:'Ventilateur', secure:'Visser', tip:'Le tube en cuivre emmène la chaleur jusqu’au ventilateur.' },
+  lgpu:{ label:'Carte graphique', secure:'Visser', tip:'Dans un portable, c’est une petite plaque posée sur la carte mère.' },
   lram:{ label:'Mémoire RAM', tip:'Une barrette deux fois plus courte que dans un gros PC.' },
 };
-export const TRAY = ['case','motherboard','cpu','paste','cooler','ram','ssd','psu','gpu','fan','cables'], LAPTRAY = ['laptop','lmb','lbat','lfan','paste','lram','ssd'];
+export const TRAY = ['case','motherboard','cpu','paste','cooler','ram','ssd','psu','gpu','fan','cables'], LAPTRAY = ['laptop','lmb','lgpu','lram','ssd','paste','lfan','lbat'];
 
 export const CABLES = {
   atx:   { label:'Carte mère', needs:['psu','motherboard'], tip:'Le gros câble 24 broches alimente la carte mère.' },
@@ -134,5 +141,10 @@ export const CABLES = {
   front: { label:'Bouton power', needs:['motherboard'], tip:'Ce petit câble relie le bouton d’allumage.' },
 };
 
-export const idsFor = slot => Object.keys(CATALOG).filter(id => CATALOG[id].slot === slot);
+// lap : un SSD du rayon « Pour PC portable ». Il va aussi dans un gros PC, mais personne ne le propose pour ça
+export const idsFor = slot => Object.keys(CATALOG).filter(id => CATALOG[id].slot === slot && !CATALOG[id].lap), lapFor = slot => Object.keys(CATALOG).filter(id => CATALOG[id].slot === slot);
+// Un boîtier, de gros PC ou de portable : il attend sur la palette (s.cases), pas dans le stock
+export const isCase = id => ['case','laptop'].includes(CATALOG[id]?.slot);
+// Tout ce qui se vend « pour PC portable »
+export const forLap = id => { const p = CATALOG[id]; return !!p && (p.slot==='laptop' || !!p.lap || LAPTOP.includes(p.slot) && p.slot!=='ssd'); }, LAPITEMS = Object.keys(CATALOG).filter(forLap);
 export const fullName = id => `${CATALOG[id].brand} ${CATALOG[id].name}`;

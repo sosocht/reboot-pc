@@ -71,8 +71,8 @@ function prices(b, deal, repair) {
 
 // Un portable : ce qu'il y a dedans. Rien ne dit ici où est la panne
 function inside(b) {
-  const P = s => b.parts[s] && CATALOG[b.parts[s].id], d = el('div','checks'), row = (label, p, write) => check(label, p ? write(p) : 'retiré', p ? 'wait' : 'warn'), go = p => p.gb>=1000 ? `${p.gb/1000} To` : `${p.gb} Go`;
-  d.append(row('Carte mère',P('lmb'),p => p.brand), row('Batterie',P('lbat'),p => `${p.wh} Wh`), row('Mémoire',P('lram'),go), row('SSD',P('ssd'),go), row('Ventilateur',P('lfan'),p => p.brand)); return d;
+  const P = s => b.parts[s] && CATALOG[b.parts[s].id], d = el('div','checks'), row = (label, p, write) => check(label, p ? write(p) : b.order ? 'retiré' : 'à choisir', p || !b.order ? 'wait' : 'warn'), go = p => p.gb>=1000 ? `${p.gb/1000} To` : `${p.gb} Go`;
+  d.append(row('Carte mère',P('lmb'),p => p.brand), row('Batterie',P('lbat'),p => `${p.wh} Wh`), row('Carte graphique',P('lgpu'),p => p.name), row('Mémoire',P('lram'),go), row('SSD',P('ssd'),go), row('Ventilateur',P('lfan'),p => p.brand)); return d;
 }
 
 // Quatre lignes : carte graphique, processeur, mémoire, refroidissement

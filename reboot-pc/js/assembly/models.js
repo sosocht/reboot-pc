@@ -6,7 +6,7 @@ import { CATALOG } from '../data/catalog.js';
 import * as Art from './art.js';
 import { prop } from '../core/assets.js';
 import * as E from './elite.js';
-import { laptop, lmb, lbat, lfan, lram, LAPDUST, lapFaces } from './laptop.js';
+import { laptop, lmb, lbat, lfan, lgpu, lram, LAPDUST, lapFaces } from './laptop.js';
 import { isLap } from './rules.js';
 
 const { once } = Art, PI = Math.PI;
@@ -260,10 +260,10 @@ export function pcCase(led, id='zenix_h5') {
   const panel=grp(), pb=new Batch(), edge = S?.form==='curve' ? S.trim() : look==='pano_w' || look==='titane' ? KC : K.slot; pb.add(G.box(.42,.452,.0032), S ? E.clearGlass() : K.glass); for (const s of [-1,1]) { pb.add(G.box(.42,S?.0056:.009,.0036), edge, 0,s*(S?.2225:.2215),0); if (!S || s<0) pb.add(G.box(.009,.452,.0036), edge, s*.2055,0,0); pb.add(G.cyl(.0062,.008,24), K.alu, -.198,s*.205,.004,PI/2); pb.add(G.cyl(.0035,.0004,6), K.hole, -.198,s*.205,.0082,PI/2); } pb.add(G.plane(.044,.013), Art.decal(BR,44,13,{color:S?logoC:'#c8ccd2'}), .168,S?-.206:-.2,.0022); pb.flush(panel,false); const gl = new THREE.Mesh(G.plane(.402,.434), sheen()); gl.position.z=.0024; gl.renderOrder=2; panel.add(gl); panel.position.z=Z+.001; g.add(panel); g.userData.panel=panel;
   return g;
 }
-export const buildPart = (slot, id, led) => slot==='case' ? pcCase(led, id) : ({ motherboard, cpu, paste, cooler, ram, ssd, psu, gpu, fan:rearFan, laptop, lmb, lbat, lfan, lram })[slot](id, led);
+export const buildPart = (slot, id, led) => slot==='case' ? pcCase(led, id) : ({ motherboard, cpu, paste, cooler, ram, ssd, psu, gpu, fan:rearFan, laptop, lmb, lbat, lfan, lgpu, lram })[slot](id, led);
 
 // Présentation d'une pièce seule (vignettes et vue rapprochée) : orientation naturelle, centrée
-const EUL = { gpu:[-PI/2,0,0], cooler:[-PI/2,0,0], fan:[0,-PI/2,0], psu:[-PI/2,0,0], lmb:[-.25,0,0], lbat:[-.5,0,0], lfan:[-.5,0,0], lram:[-.2,0,0] };
+const EUL = { gpu:[-PI/2,0,0], cooler:[-PI/2,0,0], fan:[0,-PI/2,0], psu:[-PI/2,0,0], lmb:[-.25,0,0], lbat:[-.5,0,0], lfan:[-.5,0,0], lgpu:[-.35,0,0], lram:[-.2,0,0] };
 export function showPart(slot, id, led) {
   const o = grp(), p = slot==='ram' ? grp() : slot==='paste' ? syringe() : slot==='cables' ? cableModel('atx', null, [.16,.34,.52,.7,.86]) : buildPart(slot, id, led);
   if (slot==='ram') [[.004,0,.012],[-.004,.0,-.012]].forEach(v => { const d = dimm(id,led); d.position.set(...v); p.add(d); });
@@ -285,6 +285,7 @@ export function points(slot, id) {
     lmb:[[-.051,.005,.002,0,0,1,'Processeur soudé'],[.045,.0405,.005,0,0,1,'Support de la barrette'],[.081,-.0235,.004,0,0,1,'Support du SSD'],[-.0305,-.048,.004,0,0,1,'Carte Wi-Fi'],[-.029,.0555,.0032,0,0,1,'Prise de la batterie']],
     lbat:[[0,0,.0105,0,0,1,'Trois cellules lithium-ion'],[.026,-.0445,.007,0,0,1,'Prise vers la carte mère'],[-.134,.0325,.011,0,0,1,'Quatre vis la tiennent']],
     lfan:[[-.058,.001,.0075,0,0,1,'Turbine : souffle l’air vers l’arrière'],[-.01,-.03,.008,0,0,1,'Caloducs en cuivre'],[-.058,-.0445,.008,0,0,1,'Ailettes de sortie'],[.064,.015,.004,0,0,1,'Plaque posée sur le processeur']],
+    lgpu:[[.004,-.0025,.0046,0,0,1,'Puce graphique, sous le métal'],[.0255,.0085,.0024,0,0,1,'Mémoire vidéo'],[-.012,.0192,.0013,0,0,1,'Contacts dorés']],
     lram:[[.02,.0128,.0014,0,0,1,'Contacts dorés'],[.0058,.0125,.0012,0,0,1,'Encoche : un seul sens possible'],[-.01,-.004,.0024,0,0,1,'Puces de mémoire, sous l’étiquette']],
     fan:[[.013,.035,0,1,0,0,'Pales : aspirent l’air'],[.0145,-.0182,0,1,0,0,p.style==='screen'?'Moteur, sous l’écran':'Moteur'],[-.013,-.03,0,-1,0,0,'Sortie de l’air']],
   })[slot] || [];

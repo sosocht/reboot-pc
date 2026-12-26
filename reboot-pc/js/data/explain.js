@@ -14,6 +14,7 @@ export const EXPLAIN = {
   lmb:['Il fait les calculs. Il ne se change pas seul : il part avec la carte.','La barrette y entre de biais, puis se couche.','Le SSD se glisse ici, à plat, avec une seule vis.','Elle capte Internet grâce à deux petits fils, les antennes.','Débranche toujours la batterie avant de toucher à la carte.'],
   lbat:['Elle garde le courant dedans. Le portable marche alors sans chargeur.','Débranche-la toujours en premier : elle alimente tout.','Une batterie qui bouge finit par s’abîmer.'],
   lfan:['Il aspire l’air par-dessous et le souffle vers l’arrière.','Un peu de liquide dedans porte la chaleur jusqu’aux ailettes.','La poussière se coince là, et le portable chauffe.','Avec de la pâte thermique entre les deux, comme dans un gros PC.'],
+  lgpu:['Elle calcule les images. La plaque de métal emmène sa chaleur.','Elle garde les images prêtes à afficher.','Elle s’enfonce là, puis deux vis la tiennent.'],
   lram:['Ils entrent dans le support, de biais, puis la barrette se couche.','L’encoche t’empêche de la mettre à l’envers.','Même travail que la grande barrette, deux fois plus courte.'],
   fan:['Les pales prennent l’air d’un côté et le poussent de l’autre.','Il tourne grâce au petit câble branché sur la carte mère.','L’air chaud sort ici. À l’arrière, on pousse toujours dehors.'],
 };
@@ -38,10 +39,11 @@ export function facts(p) {
     ssd:() => [['Capacité',p.gb&&(p.gb>=1000?`${p.gb/1000} To`:`${p.gb} Go`),''],['Gros jeux',p.gb&&`environ ${Math.round(p.gb/80)}`,''],['Format','M.2','Sur la carte mère, sans câble.']],
     psu:() => [['Puissance',p.watts&&`${n(p.watts)} W`,''],['Conseillé',p.watts&&`jusqu’à ${n(Math.round(p.watts*.9))} W`,'La marge évite les coupures en jeu.'],['Câbles',p.watts>=750?'Modulaires':'Fixes','']],
     gpu:() => [['Longueur',p.length&&`${p.length} mm`,'Compare avec la limite du boîtier.'],['Consommation',p.watts&&`${p.watts} W`,'Vérifie que l’alimentation suit.'],['En jeu',p.fps&&`${p.fps} images/s`,'Plus il y en a, plus c’est fluide.'],['Ventilateurs',p.fans&&`${p.fans}`,'']],
-    laptop:() => [['Écran','15 pouces',''],['Pièces à changer','5','Carte mère, batterie, ventilateur, mémoire et SSD.'],['Processeur','Soudé','Il se change avec la carte mère.']],
+    laptop:() => [['Écran','15 pouces',''],['Pièces à monter','6','Carte mère, carte graphique, mémoire, SSD, ventilateur et batterie.'],['Processeur','Soudé','Il se change avec la carte mère.']],
     lmb:() => [['Processeur','Soudé','Il est vendu avec la carte.'],['Mémoire','SO-DIMM','La petite barrette des portables.'],['Pour','Portable','']],
     lbat:() => [['Réserve',`${p.wh} Wh`,'Plus il y en a, plus il tient sans chargeur.'],['Pour','Portable','']],
     lfan:() => [['Refroidit','45 W','Assez pour un processeur de portable.'],['Pour','Portable','']],
+    lgpu:() => [['En jeu',`${p.fps} images/s`,'Plus il y en a, plus c’est fluide.'],['Consommation',`${p.watts} W`,''],['Pour','Portable','']],
     lram:() => [['Capacité',`${p.gb} Go`,''],['Format','SO-DIMM','Trop courte pour un gros PC.']],
     fan:() => [['Taille','120 mm','La taille standard à l’arrière.'],['Rôle','Sort l’air chaud',''],['Style',p.style==='screen'?'Écran au centre':p.style==='halo'?'Double anneau':'Lumières RGB','Il faut brancher le petit câble.']],
   })[p.slot]?.() || [];

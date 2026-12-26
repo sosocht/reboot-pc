@@ -56,7 +56,7 @@ export const lapBench = {
   async lapPush() { const btn = this.press = this.v.box.userData.button, z = btn.position.z; await wait(60); await this.g.player.arrive(1200); await wait(140); tween(200, (_,k) => btn.position.z = z-Math.sin(k*PI)*.001, ease.lin); sfx.tap(); await wait(260); this.press = null; },
   async lapTest() {
     const b = this.b, v = this.v, d = R.diagnose(b); this.busy = true; this.refresh(); this.g.state.stats.tests++; const { pause, run } = this.skippable(); this.ui.hush(); const tips = this.g.state.tips; if (!tips.skiptest) { tips.skiptest = 1; this.ui.say('Un clic passe l’animation.','tip'); }
-    const off = () => { this.lapOff(); sfx.off(); }, curve = [], heat = (k,t,n=k) => { const q = Math.min(60,Math.round(n*60)); while (curve.length <= q) curve.push(t); v.show('desk',{ temp:t, k, curve, bat:.86 }); };
+    const off = () => { this.lapOff(); sfx.off(); }, curve = [], heat = (k,t,n=k) => { const q = Math.min(60,Math.round(n*60)); while (curve.length <= q) curve.push(t); v.show('desk',{ temp:t, k, curve, bat:.86, glitch:d.code==='badlgpu' && k>.25 ? k : 0 }); };
     await this.lapPush(); if (d.stage==='dead') { await pause(1500); return this.fail(d); }
     sfx.power(); v.run(true,b); v.show('off',{ led:1 }); if (!b.parts.lfan?.bad && b.parts.lfan) loop('fan',true,.03); await pause(900);
     if (d.stage==='beep') { sfx.beep(3); await pause(2000); return this.fail(d); }
@@ -68,7 +68,7 @@ export const lapBench = {
     await run(6, k0 => { const k = dust ? Math.floor(k0*14)/14*.6 : k0*(dead ? .7 : 1); heat(k,Math.round(38+(d.temp-38)*(1-Math.exp(-k0*(dust||dead ? 2.6 : 4)))/(1-Math.exp(-(dust||dead ? 2.6 : 4)))+Math.sin(k0*40)*.7),k0); if (d.code==='loose' && ++n%5===0) sfx.tap(); }); loop('load',false);
     if (!d.ok) { if (dead) { off(); await pause(800); } return this.fail(d); }
     this.unskip?.(); v.target = 1; v.show('ok',{ temp:d.temp, curve, bat:.86 }); sfx.win(); b.tested = true; this.g.saveNow(); this.busy = false; this.refresh(); this.spots = []; this.ui.spots([]); const o = this.order();
-    this.ui.result({ ok:true, title:'Il démarre, et il tient !', stats:[[`${d.temp} °C`,'processeur'],[`${CATALOG[b.parts.lbat.id].wh} Wh`,'batterie'],[`${CATALOG[b.parts.lram.id].gb} Go`,'mémoire']], text:o ? `${b.want ? 'Il fait ce qu’on lui demande.' : 'Il est réparé.'} ${this.g.shop?.ask?.pick===o.id ? `${o.name} l’attend au comptoir.` : `Range-le, ${o.name} passera le prendre.`}` : 'Il est réparé.', main:['Fermer et porter le portable', () => this.pack()], alt:['Retour au montage', () => this.backToBuild()] }); this.g.goals();
+    this.ui.result({ ok:true, title:'Il démarre, et il tient !', stats:[[`${d.temp} °C`,'processeur'],[`${d.fps}`,'images/s en jeu'],[`${CATALOG[b.parts.lbat.id].wh} Wh`,'batterie']], text:o ? `${b.want ? 'Il fait ce qu’on lui demande.' : 'Il est réparé.'} ${this.g.shop?.ask?.pick===o.id ? `${o.name} l’attend au comptoir.` : `Range-le, ${o.name} passera le prendre.`}` : 'Range-le ou expose-le : un client l’achètera.', main:['Fermer et porter le portable', () => this.pack()], alt:['Retour au montage', () => this.backToBuild()] }); this.g.goals();
   },
   // Referme tout et le glisse dans sa housse
   async lapWrap() {
@@ -89,7 +89,7 @@ export const lapBench = {
     const p = this.v.panel, q = p.getWorldQuaternion(new THREE.Quaternion()), n = V(0,0,1).applyQuaternion(q), x = V(1,0,0).applyQuaternion(q); p.updateMatrixWorld(true); const far = p.getWorldPosition(V()).x-this.v.position.x < -.24, w = (a,b,c) => this.v.localToWorld(V(a,b,c)), d = (a,b,c) => V(a,b,c).normalize();
     for (const [S,e] of [['L',1],['R',-1]]) if (S==='R' && far) this.lapRest(put,w,d,false,true); else put(S,'panel',p.localToWorld(V(-e*(LAP.half+.006),-.02,.006)),V(0,-.25,-1).addScaledVector(x,e*.3).normalize(),x.clone().multiplyScalar(e).addScaledVector(n,-.45).normalize(),.4);
   },
-  lapCenter(slot) { const p = LAPANCHOR[slot].clone(), A = { lmb:[-.045,-.04,.004], lbat:[0,0,.014], lfan:[-.03,0,.012], lram:[0,0,.004], ssd:[0,0,.005], paste:[0,0,.003] }[slot]; return p.add(V(...A)); },
+  lapCenter(slot) { const p = LAPANCHOR[slot].clone(), A = { lmb:[-.045,-.04,.004], lbat:[0,0,.014], lfan:[-.03,0,.012], lgpu:[0,0,.006], lram:[0,0,.004], ssd:[0,0,.005], paste:[0,0,.003] }[slot]; return p.add(V(...A)); },
   // L'allumage, à l'endroit
   lapPower() { const B = this.v.box.userData.button.position; return V(B.x,B.y,UPRIGHT+B.z+.004); },
 };

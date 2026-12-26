@@ -1,7 +1,7 @@
 // Établi : barre des pièces et repères cliquables. Méthodes ajoutées à UI par ui.js.
 import { $, show, el, rem } from './dom.js';
 // Noms courts pour les tuiles (le nom complet reste dans aria-label et au survol)
-const SHORT = { case:'Boîtier', motherboard:'Carte mère', cpu:'Processeur', paste:'Pâte', cooler:'Ventirad', ram:'RAM', ssd:'SSD', psu:'Alim', gpu:'Graphique', fan:'Ventilo', cables:'Câbles', laptop:'Portable', lmb:'Carte mère', lbat:'Batterie', lfan:'Ventilo', lram:'Mémoire' };
+const SHORT = { case:'Boîtier', motherboard:'Carte mère', cpu:'Processeur', paste:'Pâte', cooler:'Ventirad', ram:'RAM', ssd:'SSD', psu:'Alim', gpu:'Graphique', fan:'Ventilo', cables:'Câbles', laptop:'Portable', lmb:'Carte mère', lbat:'Batterie', lfan:'Ventilo', lgpu:'Graphique', lram:'Mémoire' };
 export const trayUI = {
   bench(on) { this.hush(); show($('bench'), on); show($('hud'), !on); document.body.classList.toggle('benching', on); if (!on) this.picker(null); },
   tray(items, st) {

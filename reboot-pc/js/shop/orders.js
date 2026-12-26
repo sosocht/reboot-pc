@@ -1,6 +1,6 @@
 // Commandes, réparations, prix, réputation, journées. Aucune 3D : testé dans tests/shop.test.mjs
 import { mille } from '../data/money.js';
-import { CATALOG } from '../data/catalog.js';
+import { CATALOG, isCase, forLap } from '../data/catalog.js';
 import { TEMPLATES, NEED_TEXT, FAULTS, LAPFAULTS, LAPHARD, PCHARD, QUESTS, NAMES, castOf, isWoman } from '../data/people.js';
 import { GOODS } from '../data/goods.js';
 import { RENT } from '../data/upgrades.js';
@@ -35,7 +35,7 @@ export function makeBuild(ref) { const b = R.newBuild(ref[0]); b.panel = false; 
 const note = (s, id) => { s.recent = [...(s.recent||[]),id].slice(-12); };
 const unseen = (s, L, n) => { const R = [...(s.recent||[]),s.orders.at(-1)?.tpl,s.orders.at(-1)?.fault].filter(id => L.some(x => x.id===id)); for (let k=Math.min(n,L.length>>1);k>0;k--) { const F = L.filter(x => !R.slice(-k).includes(x.id)); if (F.length) return F; } return L; };
 // Ce qu'il faut encore acheter pour avoir toutes ces pièces
-const toBuy = (s, ids) => { const n = {}; return ids.reduce((t,id) => { n[id] = (n[id]||0)+1; return t+((CATALOG[id].slot==='case' ? s.cases.filter(x => x===id).length : s.stock[id]||0) >= n[id] ? 0 : CATALOG[id].buy); },0); };
+const toBuy = (s, ids) => { const n = {}; return ids.reduce((t,id) => { n[id] = (n[id]||0)+1; return t+((isCase(id) ? s.cases.filter(x => x===id).length : s.stock[id]||0) >= n[id] ? 0 : CATALOG[id].buy); },0); };
 // ---------- Commande de PC
 // Une exigence de plus, une fois sur deux : toujours remplie par le montage de référence, donc toujours possible
 const EXTRA = {
@@ -73,8 +73,8 @@ export const unfinished = b => blank(b) || !b.tested && !b.counted;
 const taken = (s, o) => !!o.job || allPCs(s).some(b => b.order===o.id);
 // Le joueur dit pour qui il monte : une commande acceptée, ou lui-même (b.mine). Le jeu ne choisit jamais à sa place
 export const waiting = (s, b) => s.orders.filter(o => o.kind==='build' && ['open','ready'].includes(o.state) && !o.job && (b?.order===o.id || !taken(s,o)));
-export const undecided = (s, b) => !!b && !b.order && !b.mine && unfinished(b) && waiting(s,b).length > 0;
-export const canAssign = (s, b) => !!b && (orderOf(s,b)?.kind ?? 'build')==='build' && (!!b.order || waiting(s,b).length > 0);
+export const undecided = (s, b) => !!b && !R.isLap(b) /* un portable monté est pour soi : les commandes demandent un gros PC */ && !b.order && !b.mine && unfinished(b) && waiting(s,b).length > 0;
+export const canAssign = (s, b) => !!b && !R.isLap(b) && (orderOf(s,b)?.kind ?? 'build')==='build' && (!!b.order || waiting(s,b).length > 0);
 export function assign(s, b, id=null) { if (!canAssign(s,b) && id) return false; if (!id) { delete b.order; delete b.asked; b.mine = 1; return true; } if (!waiting(s,b).some(o => o.id===id)) return false; b.order = b.asked = id; delete b.mine; delete b.price; return true; } // asked : lien voulu (les anciens liens faits par erreur ne l'ont pas)
 // Ce qu'on a le droit de faire du PC qu'on porte (le jeu et les tests posent la même question)
 export const canStore = (s, b) => { const o = orderOf(s,b); if (blank(b) && (!o || o.kind==='build')) return 'blank'; if (!b.tested && !(o && o.kind!=='build')) return 'untested'; return o?.kind==='build' && !meets(o.need,b) ? 'other' : 'ok'; };
@@ -83,7 +83,7 @@ export const canExpose = (s, b) => !orderOf(s,b) && !blank(b) && !!b.tested;
 export const canPark = (s, b) => !!s.up.shelf_wip && !!b && !blank(b) && (!b.tested || canStore(s,b)==='other');
 export const canPutCase = (s, b) => blank(b) && (orderOf(s,b)?.kind ?? 'build') === 'build';
 // Échange à l'établi : un boîtier encore vide réservé à une commande la passe au montage qu'on pose. Le PC d'un client reste le sien, même vidé
-export function passOrder(s, old, b) { if (b.order || b.mine || !blank(old) || orderOf(s,old)?.kind!=='build' || !unfinished(b)) return; b.order = b.asked = old.order; delete old.order; delete b.price; }
+export function passOrder(s, old, b) { if (R.isLap(b) || b.order || b.mine || !blank(old) || orderOf(s,old)?.kind!=='build' || !unfinished(b)) return; b.order = b.asked = old.order; delete old.order; delete b.price; }
 // Donner à une commande un PC fini de l'étagère (choix du joueur, depuis l'ordinateur)
 export function reserve(s, o, i) { const b = s.shelf[i]; if (o.kind!=='build' || o.state!=='open' || taken(s,o) || !b || b.order || !ready(o,b)) return false; b.order = b.asked = o.id; delete b.price; o.state = 'ready'; return true; }
 // Une commande n'est « prête » que si son PC est fini, conforme et hors de l'établi. Sinon le client n'est plus attendu (now : la visite en cours)
@@ -112,13 +112,13 @@ export function breakIt(b, id) {
 }
 // ---------- PC portable : débloqué par la quête « crown » (5 étoiles), pour toujours. Cinq quêtes de portables suivent, puis deux de PC fixes. Main-d'œuvre plus chère qu'un gros PC
 export const laps = s => !!s.goals?.crown;
-const LAPS = ['lap_silver','lap_night','lap_black'], LAPBREAK = { lapram:p => p.lram.loose = true, lapbadram:p => p.lram.bad = true, lapbat:p => p.lbat.bad = true, lapssd:p => p.ssd.bad = true, lapfan:p => p.lfan.bad = true, lapmb:p => p.lmb.bad = true, lapdust:(p,b) => { b.dust = 1; b.dusty = true; }, lappaste:(p,b) => b.paste = false };
-const LAPNEED = { lapbadram:'king_so16', lapbat:'azuro_bat', lapssd:'kingstar_500', lapfan:'calme_lap', lapmb:'azuro_lmb' }; // la pièce à racheter doit être à la portée de la caisse
+const LAPS = ['lap_silver','lap_night','lap_black'], LAPBREAK = { lapram:p => p.lram.loose = true, lapbadram:p => p.lram.bad = true, lapbat:p => p.lbat.bad = true, lapssd:p => p.ssd.bad = true, lapfan:p => p.lfan.bad = true, lapmb:p => p.lmb.bad = true, lapgpu:p => p.lgpu.bad = true, lapdust:(p,b) => { b.dust = 1; b.dusty = true; }, lappaste:(p,b) => b.paste = false };
+const LAPNEED = { lapbadram:'king_so16', lapbat:'azuro_bat', lapssd:'kingstar_500', lapfan:'calme_lap', lapmb:'azuro_lmb', lapgpu:'amdor_lg66' }; // la pièce à racheter doit être à la portée de la caisse
 const PAIRS = [['lapbat','lapbadram'],['lapbadram','lapssd'],['lapssd','lapfan'],['lapram','lapssd'],['lapram','lappaste'],['lappaste','lapdust']]; // la seconde ne se voit qu'une fois la première réparée
 const afford = (s, ids) => toBuy(s,ids) <= room(s), hard = id => [...LAPHARD,...PCHARD].find(x => x.id===id);
 // Trop dur pour le technicien : ces PC-là sont pour toi
 export const master = o => PCHARD.some(x => x.id===o?.fault);
-export const locked = (s, id) => !laps(s) && R.LAPONLY.includes(CATALOG[id]?.slot) && !(s.stock[id] > 0); // pièce de portable, montrée sous cadenas
+export const locked = (s, id) => !laps(s) && forLap(id) && !(s.stock[id] > 0); // pièce de portable, montrée sous cadenas
 export const boost = o => o.fault==='upgrade' || o.fault==='lapmax'; // rien en panne : une amélioration
 // La quête en cours après 5 étoiles, ce qui reste à faire, et s'il manque de l'argent pour ses pièces
 export const quest = s => laps(s) && QUESTS.find(q => !s.goals[q.id]) || null;
@@ -140,11 +140,12 @@ function hardPC(s, r, F) {
   return { id:s.nid++, kind:'repair', fault:F.id, name:newName(s,r,face), look:face, price:round(F.labor*(1+.12*(lv-1))), urgent:false, say:F.say+pocket(b), state:'new', day:s.day, build:b };
 }
 export function newLaptop(s, r=Math.random, force=null) {
-  const own = (id) => ({ id, secured:true, own:true }), b = { ...R.newBuild(pick(LAPS,r)), paste:true, dust:.25+r()*.2, parts:{ lmb:own('azuro_lmb'), lbat:own('azuro_bat'), lfan:own('calme_lap'), lram:own('king_so16'), ssd:own(r()<.5 ? 'kingstar_500' : 'sumsang_1t') } };
+  const own = (id) => ({ id, secured:true, own:true }), b = { ...R.newBuild(pick(LAPS,r)), paste:true, dust:.25+r()*.2, parts:{ lmb:own('azuro_lmb'), lbat:own('azuro_bat'), lfan:own('calme_lap'), lgpu:own('amdor_lg66'), lram:own('king_so16'), ssd:own(r()<.5 ? 'kingstar_500' : 'sumsang_1t') } };
   const L = [...LAPFAULTS.filter(x => !LAPNEED[x.id] || s.stock[LAPNEED[x.id]] > 0 || CATALOG[LAPNEED[x.id]].buy <= room(s)), ...LAPHARD.filter(x => !x.urgent && s.goals[x.id] && afford(s,x.ids))] /* quête finie : ces portables-là reviennent de temps en temps */, H = hard(force), f = LAPFAULTS.find(x => x.id===force) || H && afford(s,H.ids) && H || pick(unseen(s,L,4),r); note(s,f.id); if (LAPBREAK[f.id]) LAPBREAK[f.id](b.parts,b); else hardLaptop(s,r,f,b);
   const urgent = force==='laphot' || !!f.urgent || !hard(f.id) && r()<.2, face = newLook(s,r); return { id:s.nid++, kind:'repair', fault:f.id, name:newName(s,r,face), look:face, price:round(f.labor*1.2*(1+.12*Math.max(0,level(s)-5))*(urgent?1.5:1)), urgent, say:(urgent && !f.urgent?'C’est urgent : je paie plus s’il est prêt avant la fermeture. ':'')+f.say+pocket(b), state:'new', day:s.day, build:b };
 }
 export function newRepair(s, r=Math.random, force=null, old=null) {
+  if (old && R.isLap(old.build)) old = null; // un portable vendu ne revient pas sous garantie : les pannes d'ici sont celles des gros PC
   if (force?.startsWith('lap')) { if (laps(s)) return newLaptop(s,r,force); force = null; }
   const F = PCHARD.find(x => x.id===force); if (F) { if (laps(s) && afford(s,F.ids)) return hardPC(s,r,F); force = null; }
   if (force==='upgrade') { const o = newUpgrade(s,r); if (o) return o; force = null; }
@@ -158,7 +159,7 @@ export function newRepair(s, r=Math.random, force=null, old=null) {
 // b.want : ce que le PC doit faire en plus (jugé par rules.js) ; b.budget : ce qu'il paie au plus pour les pièces neuves
 export function evolutions(b) {
   if (!R.PARTS.every(x => b.parts?.[x] && CATALOG[b.parts[x].id]) || !CATALOG[b.caseId]) return [];
-  const now = R.speed(b), P = x => CATALOG[b.parts[x].id], all = slot => Object.keys(CATALOG).filter(id => CATALOG[id].slot===slot).sort((x,y) => CATALOG[x].buy-CATALOG[y].buy), out = [];
+  const now = R.speed(b), P = x => CATALOG[b.parts[x].id], all = slot => Object.keys(CATALOG).filter(id => CATALOG[id].slot===slot && !CATALOG[id].lap).sort((x,y) => CATALOG[x].buy-CATALOG[y].buy), out = [];
   for (const id of all('gpu')) { const g = CATALOG[id], c = { ...b, parts:{ ...b.parts, gpu:{ id } } }, fps = Math.floor(R.speed(c)/10)*10; if (g.length > CATALOG[b.caseId].maxGpu || fps < now*1.25) continue;
     const w = R.power(c), psu = w.total > w.safe ? all('psu').find(x => w.total <= Math.round(CATALOG[x].watts*.9)) : null; if (w.total > w.safe && !psu) continue; out.push({ want:{ fps }, ids:psu ? [id,psu] : [id] }); }
   out.splice(2); /* le palier d'au-dessus, pas la plus chère du monde */
@@ -207,7 +208,7 @@ export function restock(s, d, slots) {
   for (let i=0;i<slots;i++) { if (d.items[i]) continue; const id = Object.keys(s.goods).filter(id => s.goods[id]>0).sort((a,b) => on(a)-on(b))[0]; if (!id) break; s.goods[id]--; d.items[i] = id; n++; }
   return n;
 }
-export function unpack(s) { const got = s.box.splice(0); for (const id of got) { if (CATALOG[id]?.slot==='case') s.cases.push(id); else if (CATALOG[id]) s.stock[id] = (s.stock[id]||0)+1; else s.goods[id] = (s.goods[id]||0)+1; } return got; }
+export function unpack(s) { const got = s.box.splice(0); for (const id of got) { if (isCase(id)) s.cases.push(id); else if (CATALOG[id]) s.stock[id] = (s.stock[id]||0)+1; else s.goods[id] = (s.goods[id]||0)+1; } return got; }
 
 // Chaque PC exposé (vitrine, table) attire son acheteur, trois par jour au plus
 export const lures = s => Math.min(3, [...(s.win||[]),...(s.deco||[]).map(d => d.pc)].filter(onSale).length);

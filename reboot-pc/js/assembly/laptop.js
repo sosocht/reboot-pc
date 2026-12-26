@@ -17,7 +17,7 @@ const FLOOR = -.114;                      // le tapis, dans la vue couchée
 export const UPSIDE = -.0973, UPRIGHT = -.1012; // hauteur du corps : à l'envers sur son écran, à l'endroit sur ses patins
 const PLATE = -.0866, PCB = -.1000;       // capot (milieu) et dessus de la carte
 const CPU = [.004,-.045];
-export const LAPANCHOR = { lmb:V(.055,-.05,PCB), lbat:V(0,.0635,-.1032), lfan:V(-.06,-.06,-.0983), paste:V(CPU[0],CPU[1],-.0984), lram:V(.1,-.0225,-.0968), ssd:V(.094,-.0735,-.0985) };
+export const LAPANCHOR = { lmb:V(.055,-.05,PCB), lbat:V(0,.0635,-.1032), lfan:V(-.06,-.06,-.0983), paste:V(CPU[0],CPU[1],-.0984), lram:V(.1,-.0225,-.0968), ssd:V(.094,-.0735,-.0985), lgpu:V(.014,-.088,PCB+.0062) };
 export const CAPSCREWS = [[.166,.107],[.166,-.105],[-.166,-.105],[-.166,.107]];
 const BOLTS = [[-.0535,.0045],[.1625,.0065],[.1535,-.0935],[-.0455,-.1065]]; // vis de la carte mère
 const BAG0 = V(0,-.039,0);                // place du portable dans sa housse debout
@@ -112,6 +112,8 @@ export function lmb(id) {
   const S = LAPANCHOR.ssd; b.add(G.box(.0055,.0225,.0036), M.K.slot, S.x+.0418,S.y,PCB+.0018); b.add(G.cyl(.0026,.0022,12), M.K.gold, S.x-.04,S.y,PCB+.0009,PI/2);
   b.add(G.box(.022,.016,.0009), mat('wifi',{ color:'#16331f', roughness:.5 }), .026,-.098,PCB+.0022); b.add(G.box(.0165,.0115,.0014), M.K.steel, .0245,-.098,PCB+.0032); for (const s of [-1,1]) b.add(G.cyl(.0012,.0012,10), M.K.gold, .0335,-.098+s*.0045,PCB+.0032,PI/2);
   wire([[.0335,-.0935,PCB+.004],[.046,-.1,PCB+.003],[.0512,-.1115,PCB+.0012]],M.K.cable); wire([[.0335,-.1025,PCB+.004],[.04,-.107,PCB+.0026],[.0436,-.1115,PCB+.0012]],M.K.cream);
+  // connecteur de la carte graphique, le long de son bord du fond
+  { const U = LAPANCHOR.lgpu; b.add(G.box(.05,.0046,.0062), black(), U.x,U.y+.0222,PCB+.0031); for (let i=0;i<40;i++) b.add(G.box(.0006,.0012,.0003), M.K.gold, U.x-.0228+i*.00117,U.y+.0205,PCB+.0063); }
   // prises des nappes, des haut-parleurs et de la batterie, pile
   b.add(G.box(.019,.0042,.0018), M.K.cream, -.02,.0092,PCB+.001); b.add(G.box(.016,.0015,.0003), kapton(), -.02,.0118,PCB+.0009); b.add(G.box(.0115,.004,.0016), black(), .062,.0092,PCB+.0009); b.add(G.box(.009,.0015,.0003), kapton(), .062,.0118,PCB+.0008); b.add(G.box(.0062,.0042,.002), M.K.cream, -.044,.0095,PCB+.0011);
   b.add(G.box(.018,.0055,.003), M.K.cream, .026,.0055,PCB+.0015); b.add(G.cyl(.0074,.0022,26), M.K.steel, .1535,-.012,PCB+.0012,PI/2);
@@ -154,6 +156,20 @@ export function lfan(id) {
   const rot = new THREE.Group(), q = new Batch(); q.add(G.cyl(.0135,.0074,30), mat('hub',{ color:'#1b1d20', roughness:.45 }), 0,0,.0042,PI/2); for (let i=0;i<37;i++) { q.push(0,0,.0042,0,0,i*2*PI/37); q.add(G.box(.0148,.00055,.0066), mat('pale',{ color:'#24272b', roughness:.42 }), .0202,0,0, 0,0,.42); q.pop(); } q.add(G.plane(.02,.02), Art.decal(CATALOG[id].brand,20,20,{ word:false, color:'#aeb4bd' }), 0,0,.00805); q.flush(rot); rot.position.set(fx,fy+.002,Z+.0008); g.add(rot);
   Object.assign(g.userData, { rotors:[rot], screws:S.map(([x,y]) => V(A.x+cx+x,A.y+cy+y,A.z+.0034)), hold:{ x:[-.084,.066], y:.004, z:.0062, w:.05 } }); void up; return g;
 }
+// Carte graphique : petite plaque posée au-dessus de la carte mère, enfoncée dans son connecteur, tenue par deux vis
+export function lgpu(id) {
+  const p = CATALOG[id], g = new THREE.Group(), b = new Batch(), A = LAPANCHOR.lgpu, W = .062, H = .042, S = [[-.0265,-.0168],[.0265,-.0168]], plate = mat('lg'+p.color,{ color:p.color, roughness:.36, metalness:.88 }), acc = mat('lga'+p.accent,{ color:p.accent, roughness:.4, metalness:.3 });
+  b.add(once('lgpcb', () => M.slab([...rr(W,H,.0018)],.001,0,S.map(([x,y]) => M.ring(x,y,.0016)))), mat('lgb',{ color:'#101418', roughness:.5 }), 0,0,0);
+  for (let i=0;i<40;i++) b.add(G.box(.0007,.003,.0002), M.K.gold, -.0228+i*.00117,.0192,.00108); // contacts dorés
+  // mémoire autour de la puce, bobines d'alimentation, petits composants
+  for (const [x,y] of [[-.0255,.0085],[-.0255,-.0035],[.0255,.0085],[.0255,-.0035]]) b.add(G.rbox(.0078,.0098,.0012,.0002), M.K.chip, x,y,.0016); for (let i=0;i<4;i++) b.add(G.rbox(.0052,.0046,.0022,.0004), M.K.ceramic, -.0098+i*.0065,-.0172,.0021);
+  const r = Art.rnd(id.length*17+3); for (let i=0;i<34;i++) { const x = -.029+r()*.058, y = -.0195+r()*.036; if (Math.abs(x)<.0185 && y>-.0135 && y<.0165 || S.some(([a,c]) => Math.hypot(x-a,y-c)<.0045)) continue; b.add(G.box(.0011,.0007,.0005), r()<.5 ? M.K.cream : M.K.chip, x,y,.0012, 0,0,(r()*2|0)*PI/2); }
+  // plaque de métal sur la puce : nom gravé, filet de couleur, quatre rivets
+  b.add(G.rbox(.0355,.0285,.003,.0009), plate, 0,.0015,.0028); b.add(G.box(.0355,.0014,.0003), acc, 0,-.0098,.00432); for (const x of [-.0152,.0152]) for (const y of [-.0072,.0132]) b.add(G.cyl(.0012,.0004,12), M.K.nickel, x,y,.0044,PI/2);
+  b.add(G.plane(.029,.0145), Art.print('lgart'+id,29,14.5,20,(x,w,h) => { x.clearRect(0,0,w,h); const ink = /^#[89a-f]/.test(p.color) ? '#17191d' : '#eef0f3'; logo(x,p.brand,w/2,4,3.6,{ color:ink }); x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 5.4px ${F}`; x.fillText(p.name,w/2,10.4); }, { alpha:true, roughness:.45, metalness:.4 }), 0,.0036,.00436);
+  for (const [x,y] of S) { b.add(G.cyl(.0036,.0003,18), M.K.gold, x,y,.00115,PI/2); b.add(G.cyl(.0026,.0062,14), M.K.nickel, x,y,-.0031,PI/2); } // pastilles et entretoises
+  b.flush(g); g.userData.screws = S.map(([x,y]) => V(A.x+x,A.y+y,A.z+.0014)); return g;
+}
 // Barrette courte (67,6 × 30 mm), à plat, contacts vers le fond
 export function lram(id) {
   const p = CATALOG[id], g = new THREE.Group(), b = new Batch(); b.add(once('sodimm', () => M.slab([[-.0338,-.015],[.0338,-.015],[.0338,.0148],[.0072,.0148],[.0072,.0108],[.0044,.0108],[.0044,.0148],[-.0338,.0148]],.001)), mat('sopcb',{ color:'#12301f', roughness:.5 }), 0,0,0);
@@ -163,7 +179,7 @@ export function lram(id) {
 }
 
 // ---------- Housse : le client l'apporte dedans, elle voyage ainsi dans tout le magasin
-const CLOTH = { lap_silver:['#5a5f68','#2f3339','#d9763a'], lap_night:['#33425f','#1b2436','#d8b06a'], lap_black:['#33353a','#1a1b1e','#c23b32'] };
+const CLOTH = { lap_silver:['#5a5f68','#2f3339','#d9763a'], lap_night:['#33425f','#1b2436','#d8b06a'], lap_black:['#33353a','#1a1b1e','#c23b32'], lap_royal:['#d9d2c2','#8f7440','#c9992f'] };
 const cloth = c => once('cloth'+c, () => { const t = canvasTex(256,256,(x,W,H) => { x.fillStyle = c; x.fillRect(0,0,W,H); const r = Art.rnd(19); for (let i=0;i<256;i+=4) for (let j=0;j<256;j+=4) { const o = ((i+j)/4)%2; x.fillStyle = o ? `rgba(255,255,255,${.03+r()*.06})` : `rgba(0,0,0,${.06+r()*.1})`; x.fillRect(i,j,4,4); } for (let i=0;i<900;i++) { x.fillStyle = `rgba(255,255,255,${r()*.12})`; x.fillRect(r()*W,r()*H,5,1); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; const m = new THREE.MeshStandardMaterial({ map:t, roughness:.95 }); m.userData.scale = .05; return m; });
 function bag(id) {
   const [c0,c1,c2] = CLOTH[id] || CLOTH.lap_black, g = new THREE.Group(), b = new Batch(), W = .424, H = .286, T = .056, y = -.243+H/2, main = cloth(c0), trim = cloth(c1), zip = mat('zip',{ color:'#8d9198', roughness:.35, metalness:.9 }), pull = mat('pull'+c2,{ color:c2, roughness:.6 });
@@ -191,7 +207,8 @@ function paintScreen(x, W, H, kind, d) {
     const g = x.createLinearGradient(0,0,W,H); g.addColorStop(0,'#101b46'); g.addColorStop(.6,'#2a3f9c'); g.addColorStop(1,'#6f4aa8'); x.fillStyle = g; x.fillRect(0,0,W,H); const hot = d.temp>=90, c = hot ? '#ff7a5c' : d.temp>=75 ? '#ffc861' : '#8fe0a5';
     x.fillStyle = 'rgba(8,11,26,.72)'; x.beginPath(); x.roundRect(70,70,W-140,H-190,28); x.fill(); tx(kind==='ok' ? 'Tout va bien' : 'Test en cours',110,132,52,'#fff','left',700); if (kind!=='ok') bar(W-430,126,320,14,d.k,'#8fb2ff'); tx('Processeur',110,214,32,'#aeb8d6','left',500); tx(`${d.temp} °C`,110,292,112,c,'left',700); if (hot) tx('Trop chaud',110,374,38,c,'left',600);
     const L = d.curve || [], X0 = 440, Y0 = 392, GW = W-110-X0, GH = 190; x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 2; for (let i=0;i<4;i++) { x.beginPath(); x.moveTo(X0,Y0-i*GH/3); x.lineTo(X0+GW,Y0-i*GH/3); x.stroke(); } x.strokeStyle = c; x.lineWidth = 7; x.lineJoin = x.lineCap = 'round'; x.beginPath(); L.forEach((t,i) => x[i?'lineTo':'moveTo'](X0+GW*i/60,Y0-GH*clamp((t-30)/80))); x.stroke();
-    x.fillStyle = 'rgba(8,11,26,.85)'; x.fillRect(0,H-64,W,64); x.fillStyle = '#4f6bff'; x.beginPath(); x.roundRect(20,H-50,36,36,8); x.fill(); x.strokeStyle = '#dfe6ff'; x.lineWidth = 3; x.strokeRect(W-94,H-43,46,22); x.fillStyle = '#dfe6ff'; x.fillRect(W-46,H-37,5,10); x.fillStyle = '#8fe0a5'; x.fillRect(W-90,H-39,38*(d.bat??.86),14); tx(`${Math.round((d.bat??.86)*100)} %`,W-108,H-31,28,'#dfe6ff','right',600); }
+    x.fillStyle = 'rgba(8,11,26,.85)'; x.fillRect(0,H-64,W,64); x.fillStyle = '#4f6bff'; x.beginPath(); x.roundRect(20,H-50,36,36,8); x.fill(); x.strokeStyle = '#dfe6ff'; x.lineWidth = 3; x.strokeRect(W-94,H-43,46,22); x.fillStyle = '#dfe6ff'; x.fillRect(W-46,H-37,5,10); x.fillStyle = '#8fe0a5'; x.fillRect(W-90,H-39,38*(d.bat??.86),14); tx(`${Math.round((d.bat??.86)*100)} %`,W-108,H-31,28,'#dfe6ff','right',600);
+    if (d.glitch) { const r = Art.rnd(1+(d.glitch*997|0)); for (let i=0;i<60;i++) { x.fillStyle = ['#ff2bd6','#2bff6a','#2bd9ff','#ffe92b'][r()*4|0]; x.fillRect((r()*32|0)*32,(r()*20|0)*32,32+(r()*3|0)*32,32); } } }
 }
 
 export class LapView extends THREE.Group {
@@ -213,6 +230,8 @@ export class LapView extends THREE.Group {
   cover(on) { this.shut = on; this.lidOff.visible = on; this.panel.visible = !on; this.inner.children.forEach(o => { if (o!==this.lidOff) o.visible = !on; }); for (const o of [...Object.values(this.parts),...Object.values(this.screws).flat(),this.dust]) if (o) o.visible = !on; }
   // Pour une photo : ouvert sur une table, ou intérieur visible de face
   display(inside) { this.bag.visible = false; if (inside) { this.box.position.set(0,0,UPSIDE); this.cover(false); this.panel.visible = false; } else { this.cover(true); this.box.rotation.set(-PI/2,0,0); this.box.position.set(0,-.09,.03); this.lid(.92); } return this; }
+  // En vente : ouvert et allumé, posé devant le client. Les pieds touchent la planche (y = −0,243)
+  expo() { this.bag.visible = false; this.cover(true); this.box.rotation.set(-PI/2,0,0); this.box.position.set(0,-.2305,.012); this.lid(.9); this.show('logo',{ k:1 }); return this; }
   get look() { return `${this.phi.toFixed(2)}|${this.shut}|${this.lidK.toFixed(1)}`; } // ce qui change le relief sous les bras
   make(slot, id) { const o = slot==='paste' ? M.paste() : M.buildPart(slot,id,this.led); if (slot==='paste') o.scale.setScalar(.62); o.position.copy(LAPANCHOR[slot]); o.userData.id = id; if (slot==='ssd') { const A = LAPANCHOR.ssd; o.userData.screws = [V(A.x-.0412,A.y,A.z+.002)]; } return o; }
   put(slot, id) { scrap(this.drop(slot)); const o = this.make(slot,id); o.visible = !this.shut; this.parts[slot] = o; this.add(o); return o; }
@@ -238,3 +257,4 @@ export class LapView extends THREE.Group {
 const TAG = V(.1,-.155,.0355);
 // Modèle seul, pour la vignette et la vue rapprochée
 export const laptop = id => new LapView({ caseId:id, parts:{} }).display(false);
+export const BAGTAG = TAG, OPENTAG = V(.12,-.198,.128); // où se colle le post-it : sur la housse, ou debout devant le portable ouvert

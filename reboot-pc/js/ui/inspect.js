@@ -1,6 +1,6 @@
 // Vue rapprochée : on tourne la pièce, on zoome, on lit ses repères avant de la choisir.
 import * as THREE from 'three';
-import { CATALOG, SLOT_INFO } from '../data/catalog.js';
+import { CATALOG, SLOT_INFO, isCase } from '../data/catalog.js';
 import { showPart, points } from '../assembly/models.js';
 import { logoURL } from '../assembly/brands.js';
 import { whyOf, facts } from '../data/explain.js';
@@ -13,7 +13,7 @@ import { boost, glyph, PADLOCK } from './list.js';
 import { questNo } from '../data/goals.js';
 import * as O from '../shop/orders.js';
 const V = new THREE.Vector3(), N = new THREE.Vector3(), Q = new THREE.Quaternion(), RAY = new THREE.Raycaster();
-const START = { case:[-.55,.25], motherboard:[-.3,.25], cpu:[-.2,.35], cooler:[-.35,.1], ram:[-.3,.2], ssd:[-.2,.45], psu:[-.5,.62], gpu:[-.35,.3], fan:[-.45,.2], laptop:[-.5,.18], lmb:[-.25,.35], lbat:[-.25,.3], lfan:[-.25,.3], lram:[-.2,.3] };
+const START = { case:[-.55,.25], motherboard:[-.3,.25], cpu:[-.2,.35], cooler:[-.35,.1], ram:[-.3,.2], ssd:[-.2,.45], psu:[-.5,.62], gpu:[-.35,.3], fan:[-.45,.2], laptop:[-.5,.18], lmb:[-.25,.35], lbat:[-.25,.3], lfan:[-.25,.3], lgpu:[-.25,.35], lram:[-.2,.3] };
 // Le deuxième repère d'un boîtier parle de sa façade : percée seulement sur les modèles grillagés
 const GLASS = ['Façade en verre','Les ventilateurs se voient derrière : ils font entrer l’air frais.'];
 const FRONT = { wood:['Façade en lattes de bois','L’air frais passe entre les lattes. Ne les bouche pas.'], white:GLASS, pano_w:GLASS, pano_b:GLASS, gold:GLASS, titane:GLASS, royale:GLASS, open:['Tour ouverte','Rien ne la ferme de ce côté : l’air circule librement.'] };
@@ -48,7 +48,7 @@ export class Inspector {
     const p = CATALOG[id] || GOODS[id]; this.clear(); this.id = id; this.onTake = onTake; this.onBack = onBack; this.open = true; this.turn(false); this.g.input.look();
     $('insLogo').src = logoURL(p.brand,{ onDark:true }); $('insLogo').alt = p.brand; $('insName').textContent = p.name; $('insKind').textContent = (p.kind==='aio' || p.kind==='loop' ? 'Watercooling' : p.cat ? 'Accessoire' : SLOT_INFO[p.slot]?.label) || 'Boîtier'; $('insPrice').textContent = p.buy != null ? eur(p.buy) : ''; const fit = p.cat || O.locked(this.g.state,id) ? null : this.g.adviseFor?.(id); show($('insFit'), !!fit); if (fit) { $('insFit').textContent = fit.text; $('insFit').className = 'fit '+(fit.level==='ok'?'':fit.level); }
     const K = p.slot==='gpu' && boost(this.g.state?.build); /* même chiffre que dans la liste */ $('insFacts').replaceChildren(...(p.cat ? p.spec.map(v => ['',v]) : facts(p).map(f => K && f[0]==='En jeu' ? ['Dans ton PC',`${Math.round(p.fps*K)} images/s`,'Avec le processeur et la mémoire posés.'] : f)).map(([k,v,h]) => { const d = el('div','well'); if (k) d.append(el('span','',k)); d.append(el('b','',v)); if (h) d.title = h; return d; }));
-    show($('insTake'), !!onTake); this.buy(); show($('insPlace'), p.slot!=='laptop'); $('insIn').textContent = p.cat ? 'Sur un bureau' : /^l(mb|bat|fan|ram)$/.test(p.slot) ? 'Dans un portable' : 'Dans un PC'; $('insAlone').textContent = p.cat ? 'Seul' : 'Pièce seule'; $('insFans').onclick = () => this.blow(!this.fan);
+    show($('insTake'), !!onTake); this.buy(); show($('insPlace'), p.slot!=='laptop'); $('insIn').textContent = p.cat ? 'Sur un bureau' : (/^l(mb|bat|fan|gpu|ram)$/.test(p.slot) || p.lap) ? 'Dans un portable' : 'Dans un PC'; $('insAlone').textContent = p.cat ? 'Seul' : 'Pièce seule'; $('insFans').onclick = () => this.blow(!this.fan);
     this.why = whyOf(p); document.querySelector('#inspect .insBody').scrollTop = 0; this.place(false);
     document.body.classList.add('inspecting'); show($('inspect'), true); $('insBack').focus({ preventScroll:true });
   }
@@ -56,7 +56,7 @@ export class Inspector {
   buy(focus) {
     const s = this.g.state, id = this.id, p = CATALOG[id] || GOODS[id], box = this.shop, can = !this.onTake && !!s?.cart && p.buy != null && (!p.cat || p.lvl <= O.level(s)); show(box, can); if (!can) return;
     if (O.locked(s,id)) { const k = el('p','insLock'); k.append(glyph(PADLOCK), el('span','',`Disponible à la quête ${questNo('crown')}`)); return box.replaceChildren(k); }
-    if (p.slot==='laptop') return show(box,false); /* le portable d'un client ne s'achète pas */ const n = p.cat ? s.goods[id]||0 : p.slot==='case' ? s.cases.filter(x => x===id).length : s.stock[id]||0, way = s.box.filter(x => x===id).length, again = () => { this.g.saveNow(); this.buy(true); }, own = [n && `En stock : ${n}`, way && `${way} dans le carton`].filter(Boolean).join(' · '), row = el('div','insAdd'); box.replaceChildren(); if (own) box.append(el('p','own',own));
+    const n = p.cat ? s.goods[id]||0 : isCase(id) ? s.cases.filter(x => x===id).length : s.stock[id]||0, way = s.box.filter(x => x===id).length, again = () => { this.g.saveNow(); this.buy(true); }, own = [n && `En stock : ${n}`, way && `${way} dans le carton`].filter(Boolean).join(' · '), row = el('div','insAdd'); box.replaceChildren(); if (own) box.append(el('p','own',own));
     if (s.cart[id]) row.append(el('span','','Au panier'), el('b','',eur(p.buy*s.cart[id])), stepper(s,id,again));
     else { const b = el('button','main big','Ajouter au panier'); b.type = 'button'; b.setAttribute('aria-label',`Ajouter ${label(p)} au panier`); b.onclick = () => { O.addCart(s,id); again(); }; row.append(b); }
     box.append(row); if (focus) (row.querySelector('.step button:last-child:not(:disabled)') || row.querySelector('button:not(:disabled)'))?.focus({ preventScroll:true });
