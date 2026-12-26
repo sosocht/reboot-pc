@@ -19,7 +19,7 @@ import * as O from './orders.js';
 import { sfx } from '../core/audio.js';
 import { tween, ease } from '../core/tween.js';
 import { putPath, takePath } from '../world/moves.js';
-import { Team, ROLES } from './team.js';
+import { Team } from './team.js';
 // Ticket de caisse imprimé (textures.js ne se charge pas dans les tests Node)
 const ticketTex = draw => { const c = document.createElement('canvas'); c.width = 72; c.height = 140; draw(c.getContext('2d'),72,140); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 const V = (...a) => new THREE.Vector3(...a), pick = l => l[Math.random()*l.length|0];

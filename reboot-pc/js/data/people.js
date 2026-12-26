@@ -7,7 +7,7 @@ export const de = n => /^[aeiouhéèêâîôû]/i.test(n) ? `d’${n}` : `de ${n
 export const moodOf = t => /trop cher|trop, |de mon budget|Tu rêves|Tant pis|Dommage|Non\b|pas plus(?! loin)/i.test(t) ? 'fache' : /merci|super|parfait|content|bonne journée|allure|pas mal|propre, chez|reviendrai|D’accord/i.test(t) ? 'content' : /\?/.test(t) ? 'demande' : null;
 // Qui est ce client ? Son « look » choisit un corps ; son prénom suit. LOOKS_N visages sont préparés au chargement.
 export const LOOKS_N = 16, CAST = ['m06','f12','m07','f14','m17','m04'];
-export const castOf = look => CAST[(look%LOOKS_N)%CAST.length], isWoman = look => castOf(look)[0]==='f';
+export const castOf = look => CAST[(Math.abs(Math.trunc(look))%LOOKS_N||0)%CAST.length] /* un numéro abîmé donne quand même quelqu'un */, isWoman = look => castOf(look)[0]==='f';
 export const NAMES = { f:['Inès','Camille','Sarah','Léa','Nadia','Julie','Yasmine','Claire','Lina','Sophie','Amel','Manon'], m:['Karim','Lucas','Hugo','Yanis','Marc','Théo','Bilal','Antoine','Mehdi','Paul','Rayan','Olivier','Samir','Gilles','Adem','Nathan'] };
 export const TEMPLATES = [ // commandes de PC
   { id:'student', lvl:1, w:3, need:{ fps:75 }, ref:['zenix_h3','azuro_b660','intrel_i5','calme_slim','kingstar_d4','kingstar_500','calme_450','amdor_76','zenix_f120'], margin:.2, say:['Je veux jouer avec mes amis, mais j’ai un petit budget.','C’est pour mes études. Et pour jouer un peu, aussi.'] },

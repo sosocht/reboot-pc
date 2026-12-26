@@ -1,7 +1,7 @@
 // Fabriqué par tools/site.py. Garde le jeu dans le téléphone : il s'ouvre vite, même sans réseau.
 // Rien n'est téléchargé deux fois : au premier lancement c'est la page (app.js) qui range l'essentiel ici, en montrant sa progression ; le reste (clients, textures fines) est rangé quand le jeu le demande.
 // Chaque fichier porte son empreinte : une mise à jour ne reprend que ce qui a changé, et le jeu n'est jamais à moitié à jour.
-const FILES = /*LISTE*/{}/*FIN*/, LATER = /^assets\/packs\/(p_|tex)/, BOX = 'reboot-jeu', FONTS = 'reboot-polices', ROOT = new URL('./',self.location).href, key = f => `${ROOT}${f}?h=${FILES[f][0]}`;
+const FILES = /*LISTE*/{}/*FIN*/, LATER = /^assets\/packs\/(p_|tex|corps|photos)/, BOX = 'reboot-jeu', FONTS = 'reboot-polices', ROOT = new URL('./',self.location).href, key = f => `${ROOT}${f}?h=${FILES[f][0]}`;
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join('').slice(0,16);
 async function one(box, f) {
   if (await box.match(key(f))) return;

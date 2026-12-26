@@ -3,19 +3,24 @@
 import * as THREE from 'three';
 export const PEOPLE = ['m06','m07','m17','f12','f14']; const cast = {}; // corps complets de personnes réelles, en plus du corps de base « m04 »
 // Un paquet qui n'arrive pas (réseau qui flanche) est redemandé une fois
-const pack = n => import(`../../assets/packs/${n}.js`).catch(() => new Promise(f => setTimeout(f,800)).then(() => import(`../../assets/packs/${n}.js?2`)));
+let essai = 1; const pack = n => import(`../../assets/packs/${n}.js`).catch(() => new Promise(f => setTimeout(f,800)).then(() => import(`../../assets/packs/${n}.js?${++essai}`)));
 let J, B, MATS, IMG; const byName = new Map(), texCache = new Map(), matCache = new Map(), geoCache = new Map(); let aniso = 8, pending = [];
 const bytes = d => { const t = atob(d), u = new Uint8Array(t.length); for (let i=0;i<u.length;i++) u[i] = t.charCodeAt(i); return u; };
 // Avant l'écran titre : les formes, et toutes les matières en version légère (512 px). Le reste arrive derrière : folk() et sharpen()
 export async function loadAssets(maxAniso, onStep) {
   aniso = Math.min(8, maxAniso);
   const [m, d] = await Promise.all(['models','debut'].map(n => pack(n).then(x => (onStep?.(), x)))); IMG = { ...d.default }; J = m.META; MATS = m.MATS; B = bytes(m.DATA).buffer; cast.m04 = { a:J.avatar, b:B };
+  await lumiere(m.ENV);
 }
 // Une personne : son corps et ses textures. Manquante, elle n'empêche pas d'ouvrir le magasin : elle prend le corps de base
-const asked = {}, arrived = new Set(['m04']);
-export const here = k => !k || !PEOPLE.includes(k) || arrived.has(k);
-export const person = k => here(k) ? Promise.resolve() : asked[k] ??= (async () => {
-  try { const x = await pack('p_'+k); Object.assign(IMG, x.IMG); cast[k] = { a:x.META, b:bytes(x.DATA).buffer }; const avant = pending; pending = []; personMats(k); const siennes = pending; pending = avant; await Promise.all(siennes); } catch (e) { console.warn('personne', k, e); } arrived.add(k); })();
+const asked = {}, arrived = new Set();
+// Le corps de base « m04 » : sa forme est déjà là, ses images (1 Mo) arrivent derrière l'écran titre. Tant qu'il n'est pas là, personne ne l'est.
+const base = () => asked.m04 ??= (async () => { try { Object.assign(IMG,(await pack('corps')).default); const avant = pending; pending = []; for (const f of vides.splice(0)) f(); const siennes = pending; pending = avant; await Promise.all(siennes); arrived.add('m04'); } catch (e) { console.warn('corps', e); delete asked.m04; await new Promise(f => setTimeout(f,2000)); return base(); } })();
+const vides = [];
+export const here = k => arrived.has('m04') && (!k || !PEOPLE.includes(k) || arrived.has(k));
+export const person = k => here(k) ? Promise.resolve() : !PEOPLE.includes(k) ? base() : asked[k] ??= Promise.all([base(),celui(k)]);
+const celui = async k => {
+  try { const x = await pack('p_'+k); Object.assign(IMG, x.IMG); cast[k] = { a:x.META, b:bytes(x.DATA).buffer }; const avant = pending; pending = []; personMats(k); const siennes = pending; pending = avant; await Promise.all(siennes); } catch (e) { console.warn('personne', k, e); } arrived.add(k); };
 export const folk = () => Promise.all(PEOPLE.map(person)), everyone = () => PEOPLE.every(here);
 // Pleine qualité : chaque matière déjà posée passe de la version légère à la vraie, une à la fois. Décodée à part, elle ne fige pas l'image
 export async function sharpen(rest) {
@@ -38,7 +43,8 @@ function shrink(im, name) { const max = !small ? 1e9 : (/^tex\/|av_|pp_/.test(na
 export function tex(name, { srgb=false, repeat=true, flip=false }={}) {
   const k = name+srgb+flip; if (texCache.has(k)) return texCache.get(k);
   const t = new THREE.Texture(); if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = flip; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  pending.push(new Promise(res => { const im = new Image(); im.onload = () => { t.image = shrink(im, name); t.needsUpdate = true; res(); }; im.onerror = () => { console.warn('texture', name); res(); }; im.src = 'data:image/webp;base64,'+IMG[name]; }));
+  const pose = () => pending.push(new Promise(res => { const im = new Image(); im.onload = () => { t.image = shrink(im, name); t.needsUpdate = true; res(); }; im.onerror = () => { console.warn('texture', name); res(); }; im.src = 'data:image/webp;base64,'+IMG[name]; }));
+  if (IMG[name] || !/^mod\/av_/.test(name)) pose(); else vides.push(pose);
   texCache.set(k, t); byName.set(name, [...(byName.get(name)||[]),t]); return t;
 }
 // Matière photo répétée, à l'échelle réelle (scale = mètres par motif)
@@ -57,7 +63,12 @@ export function prop(name, { cast=true, mats={} }={}) {
   const d = J.props[name], g = new THREE.Group(); let list = geoCache.get(name); if (!list) geoCache.set(name, list = Object.entries(d.mats).map(([m,q]) => [m, geo(q)]));
   for (const [m,q] of list) { const mt = mats[m] || material(m), o = new THREE.Mesh(q, mt); o.castShadow = cast && !mt.transparent; o.receiveShadow = true; g.add(o); } g.userData.box = d.box; return g;
 }
-export function envTexture() { const e = J.env, h = F(Uint16Array,e.d), n = e.w*e.h, a = new Uint16Array(n*4), one = THREE.DataUtils.toHalfFloat(1); for (let i=0;i<n;i++) { a[i*4]=h[i*3]; a[i*4+1]=h[i*3+1]; a[i*4+2]=h[i*3+2]; a[i*4+3]=one; } const t = new THREE.DataTexture(a,e.w,e.h,THREE.RGBAFormat,THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.flipY = e.flip; t.needsUpdate = true; return t; }
+// La lumière d'ambiance : couleurs et exposant dans deux images sans perte (235 Ko au lieu de 705, écart sous 0,4 %)
+let LUM; async function lumiere([w,h,rgb,ex]) {
+  const lire = async d => { const im = new Image(); im.src = 'data:image/webp;base64,'+d; await im.decode(); const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d',{ willReadFrequently:true }); x.drawImage(im,0,0); return x.getImageData(0,0,w,h).data; }, [C,E] = await Promise.all([lire(rgb),lire(ex)]), a = new Uint16Array(w*h*4), H = THREE.DataUtils.toHalfFloat, one = H(1);
+  for (let i=0;i<a.length;i+=4) { const k = 2**(E[i]-128)/255.99; a[i] = H((C[i]+.5)*k); a[i+1] = H((C[i+1]+.5)*k); a[i+2] = H((C[i+2]+.5)*k); a[i+3] = one; } LUM = [a,w,h];
+}
+export function envTexture() { const [a,w,h] = LUM, t = new THREE.DataTexture(a,w,h,THREE.RGBAFormat,THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.flipY = true; t.needsUpdate = true; return t; }
 // Personnage articulé + captures de mouvement
 let avMats = null;
 export const baseMats = () => { if (avMats) return avMats; const N = n => tex('mod/av_'+n,{ repeat:false, flip:true }), C = n => tex('mod/av_'+n,{ srgb:true, repeat:false, flip:true });

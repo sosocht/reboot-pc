@@ -53,7 +53,7 @@ export const Acts = {
   async newDay() { this.ui.hush?.(); /* pas de message par-dessus le noir */ this.veilTo(1,1,`Jour ${this.state.day}`); /* au matin, on est tourné vers son magasin, pas le nez contre le rideau */ const p = this.player; p.pos.set(-.6,0,2.35); p.yaw = 0; p.face = Math.PI; p.pitch = -.1; this.saveNow(); await wait(900); sfx.goal(); await this.veilTo(0,900); },
   // Grand nettoyage : un court moment. L'achat est déjà enregistré ; on remontre le débarras le temps de le voir partir
   async cleanUp() {
-    const g = this.garage, junk = g.sec.junk; if (!junk || this.lock) return; g.show('junk',true);
+    const g = this.garage, junk = g.sec.junk; if (!junk || this.lock || this.bench.active /* acheté depuis l’établi : on y reste */) return; g.show('junk',true);
     const p = this.player, home = p.pos.clone(), yaw = p.yaw, view = p.view, eye = V(.3,1.62,1.25), from = V(3.9,.55,2.3), to = V(2.5,.7,-3.2), angle = q => Math.atan2(q.x-eye.x,q.z-eye.z), items = junk.children.map(o => ({ o, s:o.scale.clone(), at:o.position.lengthSq() > .01 ? angle(o.position) : null }));
     const look = q => { p.face = angle(q); p.yaw = p.face-Math.PI; p.pitch = Math.atan2(q.y-eye.y,Math.hypot(q.x-eye.x,q.z-eye.z)); p.gaze = q; };
     // Un clic ou une touche passe la scène
@@ -161,7 +161,7 @@ export const Acts = {
   },
   // Un PC exposé s'éteint quand le courant est coupé ou quand on le débranche pour le prendre
   expoTick(dt) {
-    this.dayTick();
+    this.forget(); this.dayTick();
     for (const key in this.pcs) { const v = this.pcs[key], e = v.userData.expo; if (!e) continue; e.home ??= v.position.clone();
       if (e.open) { const posed = v.position.distanceTo(e.home) < .008; if (e.open.visible !== posed) { e.open.visible = posed; e.bag.visible = !posed; v.tagAt = posed ? OPENTAG : BAGTAG; v.getObjectByName('postit')?.position.copy(v.tagAt); } continue; }
       const still = v.position.distanceTo(e.home) < .008, on = this.state.power && still ? 1 : 0;
@@ -268,6 +268,15 @@ export const Acts = {
     return { item:it, cut:k => { coupe.value = -.5+k*1.02; }, at:(q,v) => g.localToWorld(v.set(X-.245+.49*q,Y+.001,Z)), open:ouvre, fold:q => { g.scale.y = 1-.94*q; }, away:q => { g.scale.set(1-q*q,.06,1-q*q); } };
   },
   delivered(got) { if (!got.length) return; const n = {}; got.forEach(id => n[id] = (n[id]||0)+1); const L = Object.entries(n).map(([id,k]) => `${(CATALOG[id]||GOODS[id]).name}${k>1?` × ${k}`:''}`); sfx.pick(); this.ui.say(`Rangé : ${L.slice(0,3).join(', ')}${L.length>3?` et ${L.length-3} autre${L.length>4?'s':''}`:''}.`,'tip'); },
+  // Une autre partie chargée en plein geste : ses animations sont abandonnées, leurs drapeaux ne doivent pas rester levés (plus de disjoncteur, plus aucune action)
+  forget() { const s = this.state; if (this.gesteDe===s) return; this.gesteDe = s; this.fusing = this.cadre = false; this.stocking = this.keepAsk = null; const p = this.player; p.posed = p.cine = false; p.nez = null; p.avatar.spare = null; },
+  // ---------- Toucher la scène : le rond blanc, ou l'objet lui-même, vaut le bouton (main.js : on.click)
+  tapScene(e) {
+    const x = e.clientX, y = e.clientY; if (this.mode!=='world' || this.lock) return;
+    const p = this.player.pos; let best = null, bd = Math.max(44,this.h*.13); // au moins la taille d'un doigt
+    for (const a of this.actions()) { if (a.low && a.label!==this.near?.label) continue; /* un meuble ne part pas sur un toucher perdu */ if (Math.hypot(a.pos.x-p.x,a.pos.z-p.z) > a.r || this.placer.cloison(p.x,p.z,a.pos.x,a.pos.z)) continue; const q = this.project(a.pos); if (!q.ok) continue; const d = Math.hypot(q.x-x,q.y-y); if (d < bd) { bd = d; best = a; } }
+    if (best) { this.near = best; this.act(); }
+  },
   // ---------- Actions proposées
   // Les PC de rêve accrochés au mur : juste pour le plaisir des yeux
   lookDream(i) { this.panel(); this.dream.show(i, () => this.closePanel()); },
@@ -336,6 +345,8 @@ export const Acts = {
       }
       p.gaze = null; await Promise.all([p.bend(0,0,450), p.goTo(p.pos.x+front.x*.22, p.pos.z+front.z*.22, a+Math.PI, { keep:true, max:.7 })]); /* un petit pas en arrière : on voit le présentoir rempli, pas son fronton sous le nez */
     } finally { o?.removeFromParent(); this.stocking = null; this.showItems(d); } });
+    // premier présentoir : rempli en cours de journée, ses clients viennent aujourd'hui (sinon rien ne se passait avant le lendemain)
+    const day = s.today; if (!s.goals.stand && day?.list && !day.fresh && !day.glured && !day.list.some(v => v.t==='goods')) { day.glured = 1; day.list.splice(Math.min(1,day.list.length),0,{ t:'goods' },{ t:'goods' },{ t:'goods' }); }
     this.ui.say(`${k} article${k>1?'s':''} en rayon.`,'tip'); this.goals(); this.saveNow();
   },
   fill(d) { const n = O.restock(this.state,d,DECOR[d.id].slots); this.showItems(d); return n; },

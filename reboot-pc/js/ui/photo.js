@@ -6,7 +6,6 @@ import { DECOR } from '../data/decor.js';
 import { ids } from '../data/photos.js';
 import { goodsModel, decorModel } from '../world/decor3d.js';
 import { showPart } from '../assembly/models.js';
-import PHOTOS from '../../assets/packs/photos.js';
 
 export const W = 480, H = 320;                         // format commun
 const DIR = new THREE.Vector3(.62,.42,1).normalize();  // trois quarts face, vu un peu de haut
@@ -22,13 +21,15 @@ function bounds(o, c) {
     for (let i=0;i<a.count;i+=n) { P.fromBufferAttribute(a,i).applyMatrix4(MV); if (P.x<x0) x0 = P.x; if (P.x>x1) x1 = P.x; if (P.y<y0) y0 = P.y; if (P.y>y1) y1 = P.y; } });
   return [x0,x1,y0,y1];
 }
-// Les photos sont toutes prêtes dans assets/packs/photos.js (elles étaient refaites en 3D à chaque lancement : des dizaines de secondes de calcul, 80 Mo). pretes : elles peuvent être dessinées sur un carton
-const URL_ = id => `data:image/webp;base64,${PHOTOS[id]}`, IMG = {};
-export const pretes = Promise.all(Object.keys(PHOTOS).map(id => new Promise(ok => { const i = IMG[id] = new Image(); i.onload = i.onerror = ok; i.src = URL_(id); })));
+// Les photos sont toutes prêtes dans assets/packs/photos.js (elles étaient refaites en 3D à chaque lancement : des dizaines de secondes de calcul, 80 Mo). Demandées derrière l'écran titre, qui n'en montre aucune.
+let PHOTOS = {}, la = false, demande; const IMG = {}, URL_ = id => `data:image/webp;base64,${PHOTOS[id]}`;
+export const photosLa = () => la;
+export const photos = () => demande ??= (async () => { for (let n=0;n<3 && !la;n++) { try { PHOTOS = (await import('../../assets/packs/photos.js'+(n ? '?'+n : ''))).default; break; } catch (e) { console.warn('photos', e); await new Promise(f => setTimeout(f,1500)); } }
+  await Promise.all(Object.keys(PHOTOS).map(id => new Promise(ok => { const i = IMG[id] = new Image(); i.onload = i.onerror = ok; i.src = URL_(id); }))); la = true; })();
 export function makePhotos(r, studio, env, after) {
-  let neuf; const secours = id => (neuf ??= studio3d(r,studio,env,after))(id); // un produit tout neuf sans photo (en développement seulement) : prise au vol, comme avant
-  const vu = {}, thumbs = new Proxy(vu,{ get:(q,id) => typeof id!=='string' ? undefined : PHOTOS[id] ? URL_(id) : connu.has(id) ? q[id] ??= secours(id) : undefined }), pics = new Proxy({},{ get:(q,id) => IMG[id] || (connu.has(id) ? (thumbs[id], neuf.pics[id]) : undefined) });
-  return { thumbs, pics, restPhotos:async () => {} };
+  let neuf; const secours = id => (neuf ??= studio3d(r,studio,env,after))(id); // pas de photo (produit tout neuf en développement, paquet introuvable) : prise au vol, comme avant
+  const vu = {}, thumbs = new Proxy(vu,{ get:(q,id) => !la || !connu.has(id) ? undefined : PHOTOS[id] ? URL_(id) : q[id] ??= secours(id) }), pics = new Proxy({},{ get:(q,id) => !la || !connu.has(id) ? undefined : IMG[id] || (thumbs[id], neuf.pics[id]) });
+  return { thumbs, pics };
 }
 // Le studio 3D : une photo, rendue en WebP. Sert à tools/photos.mjs
 export function studio3d(r, studio, env, after) {
