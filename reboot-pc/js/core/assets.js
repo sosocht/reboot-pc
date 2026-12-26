@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 export const PEOPLE = ['m06','m07','m17','f12','f14']; const cast = {}; // corps complets de personnes réelles, en plus du corps de base « m04 »
 // Un paquet qui n'arrive pas (réseau qui flanche) est redemandé une fois
-const pack = n => import(`../../assets/packs/${n}.js`).catch(() => new Promise(f => setTimeout(f,800)).then(() => import(`../../assets/packs/${n}.js?2`)));
+let essai = 1; const pack = n => import(`../../assets/packs/${n}.js`).catch(() => new Promise(f => setTimeout(f,800)).then(() => import(`../../assets/packs/${n}.js?${++essai}`)));
 let J, B, MATS, IMG; const byName = new Map(), texCache = new Map(), matCache = new Map(), geoCache = new Map(); let aniso = 8, pending = [];
 const bytes = d => { const t = atob(d), u = new Uint8Array(t.length); for (let i=0;i<u.length;i++) u[i] = t.charCodeAt(i); return u; };
 // Avant l'écran titre : les formes, et toutes les matières en version légère (512 px). Le reste arrive derrière : folk() et sharpen()

@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id), el = (t,c,x) => { const e = documen
 const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, set = (k,v) => { try { v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); } catch {} };
 const UA = navigator.userAgent, phone = document.documentElement.classList.contains('tactile'), app = navigator.standalone === true || matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches && !document.fullscreenElement;
 const ios = /iPhone|iPad|iPod/.test(UA) || /Macintosh/.test(UA) && navigator.maxTouchPoints > 1, inside = /FBAN|FBAV|Instagram|Snapchat|musical_ly|TikTok/i.test(UA) || ios && !app && !/Safari\//.test(UA); // ouvert dans une autre appli : elle ne sait pas installer (la fenêtre web d’une appli iPhone ne se dit pas « Safari »)
-const FILES = window.FICHIERS || {}, LATER = /^assets\/packs\/(p_|tex)/, ROOT = new URL('./',location.href.split(/[?#]/)[0]).href, key = f => `${ROOT}${f}?h=${FILES[f][0]}`;
+const FILES = window.FICHIERS || {}, LATER = /^assets\/packs\/(p_|tex|corps|photos)/, ROOT = new URL('./',location.href.split(/[?#]/)[0]).href, key = f => `${ROOT}${f}?h=${FILES[f][0]}`;
 navigator.storage?.persist?.().catch(() => {}); // demande au téléphone de ne pas effacer la partie
 
 // ---------- La partie, gardée deux fois
