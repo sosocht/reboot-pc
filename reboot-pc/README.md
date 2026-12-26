@@ -76,3 +76,6 @@ Les parties de la phase 1 (format 1) sont converties au chargement.
 
 ## Mettre à jour l'artifact
 Envoyer `index.html`, `css/`, `js/` et `assets/packs/` (pas `tests/`, `tools/`, ni les textures sources).
+
+## Le jeu en appli, sans Claude (GitHub Pages)
+`python3 tools/site.py /dossier/du/depot-public` fabrique le site https://sosocht.github.io/reboot/ (dépôt public `sosocht/reboot`) : le jeu, Three.js pris dans `node_modules`, et `app/` (icône, bouton « Installer le jeu », `sw.js` qui garde tout dans le téléphone). `app/` ne va jamais dans l'artifact. Après chaque mise en ligne sur l'artifact : relancer `site.py`, puis commit et push du dépôt public. Les parties y restent dans l'appareil (pas de compte). Une mise à jour s'installe à l'écran titre, jamais en pleine partie.

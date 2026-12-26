@@ -1,0 +1,4 @@
+/* Seulement sur le site GitHub : bouton « Installer » et son mode d'emploi */
+#bInstall{margin-top:.55rem}.pause #bInstall{display:none}html.tactile #menu .panel>#bInstall{grid-column:1/3;grid-row:6;margin-top:.5rem}
+#howto{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:1rem;background:rgba(6,8,13,.6)}
+#howto>div{width:min(27rem,100%);max-height:100%;overflow-y:auto;padding:1.4rem 1.5rem;border-radius:1.4rem}#howto h2{margin:0 0 .7rem;font-size:1.35rem}#howto ol{margin:0 0 1.1rem;padding-left:1.4rem;line-height:1.5;list-style:decimal}#howto li{margin:.35rem 0}#howto button{width:100%}
