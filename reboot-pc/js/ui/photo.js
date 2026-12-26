@@ -38,13 +38,13 @@ export function makePhotos(r, studio, env, after) {
     const petit = r.getDrawingBufferSize(dim).x < W || dim.y < H, avant = petit && r.getSize(new THREE.Vector2()); /* petit écran (téléphone) : agrandi pour la photo, puis remis à sa taille ; le jeu restait en 480 × 320 */ if (petit) r.setSize(Math.ceil(W/r.getPixelRatio()),Math.ceil(H/r.getPixelRatio()),false); const pr = r.getPixelRatio(), a = r.getClearAlpha(), ex = r.toneMappingExposure; r.getClearColor(old); r.setClearColor(0,0); r.toneMappingExposure = 1.02;
     r.setRenderTarget(null); r.setViewport(0,0,W/pr,H/pr); r.setScissor(0,0,W/pr,H/pr); r.setScissorTest(true); r.render(s,c); r.setScissorTest(false); s.remove(o); const cv = pics[id] = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
     if (!flat) { const cx = (B[0]+B[1]+2)/4*W, w = (B[1]-B[0])/4*W*.98, y = (1-B[2])/2*H-3; x.save(); x.translate(cx,y); x.scale(1,.11); const g = x.createRadialGradient(0,0,0,0,0,w); g.addColorStop(0,'rgba(0,0,0,.62)'); g.addColorStop(.55,'rgba(0,0,0,.34)'); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(-w,-w,w*2,w*2); x.restore(); }
-    x.drawImage(r.domElement,0,r.domElement.height-H,W,H,0,0,W,H); thumbs[id] = cv.toDataURL('image/webp',.92);
+    x.drawImage(r.domElement,0,r.domElement.height-H,W,H,0,0,W,H); let url; Object.defineProperty(thumbs,id,{ enumerable:true, get:() => url ??= cv.toDataURL('image/webp',.92) }); /* encodée à la première demande : les cartons de l’étagère n’ont besoin que de l’image */
     if (petit) r.setSize(avant.x,avant.y,false); r.getSize(dim); r.setViewport(0,0,dim.x,dim.y); r.setScissor(0,0,dim.x,dim.y); r.setClearColor(old,a); r.toneMappingExposure = ex; after?.();
   };
   const models = {}, make = id => models[id] ??= CATALOG[id] ? showPart(CATALOG[id].slot,id,led) : id==='paste' || id==='cables' ? showPart(id,id,led) : GOODS[id] ? goodsModel(id) : decorModel(id);
   const take = id => { if (id in thumbs) return; const o = make(id); delete models[id]; if (GOODS[id]?.cat==='mouse') o.rotation.y = 2.75; /* boutons vers nous */ if (GOODS[id]?.cat==='gamepad') o.rotation.x = .55; shoot(id, o, CATALOG[id] ? CATALOG[id].slot==='case' ? 1.8 : 1.55 : GOODS[id] ? 1.4 : DECOR[id] ? 1.25 : 1.55, DECOR[id]?.wall); };
   const all = [...Object.keys(CATALOG),'paste','cables',...Object.keys(GOODS),...Object.keys(DECOR)], known = new Set(all), lazy = o => new Proxy(o,{ get:(q,id) => { if (known.has(id)) take(id); return q[id]; } });
   // photo : prend une image au bon moment ; pause : laisse respirer le jeu entre deux
-  const rest = async (photo, pause) => { for (const id of all) if (!(id in thumbs)) { await pause(); if (id in thumbs) continue; await r.compileAsync(make(id),c,s); if (!(id in thumbs)) await photo(() => take(id)); } };
+  const rest = async (photo, pause) => { for (const id of all) if (!(id in thumbs)) { await pause(); if (id in thumbs) continue; await r.compileAsync(make(id),c,s); if (!(id in thumbs)) await photo(() => { take(id); thumbs[id]; }); } };
   return { thumbs:lazy(thumbs), pics:lazy(pics), restPhotos:rest };
 }
