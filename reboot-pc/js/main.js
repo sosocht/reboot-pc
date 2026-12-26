@@ -76,10 +76,15 @@ class Game {
     this.input = new Input(canvas); this.input.sens = this.prefs.sens; this.player = new Player(this.scene, this.camera, this.input, this.garage.colliders, reduced); this.bench = new Bench(this); this.shop = new Shop(this); this.player.route = (...a) => this.shop.nav.path(...a); this.placer = new Placer(this); this.dlg = new Dialogs(this); this.desk = new Desk(this); this.radio = new Radio(); this.radioP = new RadioPanel(this);
     this.inspect = new Inspector(this); this.dream = new DreamRoom(this); this.cadres = []; this.wall = dreamWall((i,w,h) => coarse ? this.cadre0(i,w,h) : this.dream.photo(this.renderer,i,w,h)); /* téléphone : cadres noirs (le mur n’est pas dans la vue du titre), photos prises ensuite */ this.scene.add(this.wall.g); this.skin = new SkinScreen(this); this.radio3d = radioModel(this.M); this.radio3d.position.set(.74,BENCH.y,-3.24); this.radio3d.rotation.y = -.35; this.scene.add(this.radio3d); this.stockProps(); this.amb = new Ambience(r, this.scene, this.garage, env); this.post(); this.applyQuality(); this.wire(); this.touchUi(); await ready(k => $('loadBar').style.width = `${50+k*50}%`); addEventListener('resize', () => this.resize()); this.resize(); this.watchDensity();
     canvas.addEventListener('webglcontextlost', () => { this.saveNow(); this.store.push(); this.lost = true; this.input.unlock(); this.askLost(); }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; show($('confirm'),false); const old = this.env; this.env = new THREE.PMREMGenerator(r).fromEquirectangular(envTexture()).texture; /* les reflets vivent dans la carte graphique : à refaire */ for (const s of [this.scene,this.inspect.scene,this.dream.scene,this.skin.scene]) if (s?.environment===old) s.environment = this.env; this.amb.reset(this.env); this.applyQuality(); });
-    setVolume(this.prefs.vol); this.load(this.store.local() || newState()); this.mode = 'menu'; this.menu('title'); for (const e of document.querySelectorAll('.info .rel')) e.textContent = RELEASE;
+    setVolume(this.prefs.vol); this.load(this.store.local() || newState()); await this.premiere(); this.mode = 'menu'; this.menu('title'); for (const e of document.querySelectorAll('.info .rel')) e.textContent = RELEASE;
     $('loading').classList.add('gone'); setTimeout(() => $('loading').remove(), 700); this.clock = performance.now(); r.setAnimationLoop(t => this.tick(t));
     this.behind();
     this.cloud = this.store.cloud().then(s => { this.asked = true; this.onCloud(s); }); if (this.store.lost) setTimeout(() => { this.late = true; this.saveLabel(); }, 8000); /* compte injoignable */ this.hot();
+  }
+  // Avant la première image : les programmes de la carte graphique sont préparés à côté (l'écran de chargement vit), puis les reflets de la pièce. Sans cela, la première image bloquait tout
+  async premiere() {
+    const r = this.renderer, a = this.amb, pret = async (cam, cible) => { r.setRenderTarget(cible); const p = r.compileAsync(this.scene, cam); r.setRenderTarget(null); await Promise.race([p, new Promise(f => setTimeout(f,15000))]); };
+    try { this.garage.update(0,0); await pret(a.in.c.children[0], a.in.rt); a.tick(0, () => this.movers(), true, this.decoViews); await pret(this.camera, this.q.post ? this.composer.readBuffer : null); } catch (e) { console.warn(e); r.setRenderTarget(null); }
   }
   hot() { const h = window.claude?.hot; if (!h) return; try { h.snapshot(() => ({ on:this.mode!=='menu' })); h.ready?.(d => { if (d?.on) this.start(); }); } catch {} }
   // Réponse du compte : cet appareil suit s'il est en retard, sinon il envoie ce que le compte n'a pas encore
@@ -143,7 +148,7 @@ class Game {
   async behind() {
     const calm = n => new Promise(f => setTimeout(f,this.mode==='menu' ? n : n*5)), soon = n => new Promise(f => setTimeout(f,n));
     const repos = async () => { await calm(20); while (coarse && this.mode!=='menu' && performance.now()-(this.touched||0) < 1500) await soon(500); }; // téléphone, en jeu : une photo fige l’image, seulement quand les doigts sont au repos
-    setTimeout(() => this.warmUp(),300); await this.need(); this.dress(); const tous = folk(), fin = soon(900).then(() => sharpen(() => calm(30)));
+    setTimeout(() => this.warmUp(),300); await this.need(); if (this.aHabiller) await warmLooks([this.state.skin],{ av:this.player.avatar }).catch(e => console.warn(e)); this.dress(); this.cartons(); const tous = folk(), fin = soon(900).then(() => sharpen(() => calm(30)));
     await soon(600); await this.warmShaders(); await this.warmWall(repos); await tous; await this.shop.prepare(); await this.warmSkin(); await this.desk.prepare(); await fin; await this.restPhotos(f => this.photo(f), repos);
   }
   // Téléphone : les cinq photos du mur de rêve (1,5 s de calcul), après le titre et une par une
@@ -157,7 +162,7 @@ class Game {
   // Toi et ton équipe : ces corps-là doivent être arrivés avant de jouer
   cast() { const s = this.state; return [s.skin?.who,...s.team.map(t => ROLES[t.role]?.skin.who)]; }
   need() { return Promise.all(this.cast().map(person)); }
-  dress() { if (!this.nus || !this.cast().every(here)) return; this.nus = false; this.applySkin(); this.shop.team.reset(); }
+  dress() { if (this.aHabiller && here(this.state.skin?.who)) { this.aHabiller = false; this.applySkin(); } if (!this.nus || !this.cast().every(here)) return; this.nus = false; this.applySkin(); this.shop.team.reset(); }
   // Matières préparées en douce après le menu : pas d'à-coup à la première ouverture de l'établi, de la vue rapprochée ou du personnage
   async warmShaders() {
     const r = this.renderer, make = (o, cam, scene, target=null) => { r.setRenderTarget(target); const p = r.compileAsync(o, cam, scene); r.setRenderTarget(null); return p; };
@@ -193,14 +198,25 @@ class Game {
   item(id) { const p = CATALOG[id] || GOODS[id]; return { id, thumb:this.thumbs[id] || this.pics[id], logo:logoURL(p.brand), brand:p.brand, name:p.name, spec:p.spec, price:p.buy, cat:p.slot || 'goods', perf:p.fps || p.perf*100 || p.watts || p.cools || p.gb || p.maxGpu || 0 }; }
   adviseFor(id) { const b = this.state?.build, p = CATALOG[id]; return b && p ? R.advise(b,id) : null; }
   // Rayonnage de gauche : le vrai stock du joueur, un carton par pièce (photo + logo). On en prend une, son carton part ; les autres ne bougent pas
-  stockProps() { this.packs = { gpu:[.31,.2,.1], motherboard:[.27,.24,.07], case:[0,0,0], cpu:[.12,.12,.08], cooler:[.16,.2,.13], ram:[.17,.1,.04], ssd:[.14,.1,.03], psu:[.24,.16,.12], fan:[.14,.14,.04] }; this.packSide = {}; this.packed = []; this.scene.add(this.pack3d = new THREE.Group()); }
+  stockProps() { this.packs = { gpu:[.31,.2,.1], motherboard:[.27,.24,.07], case:[0,0,0], cpu:[.12,.12,.08], cooler:[.16,.2,.13], ram:[.17,.1,.04], ssd:[.14,.1,.03], psu:[.24,.16,.12], fan:[.14,.14,.04] }; this.packSide = {}; this.packed = []; this.scene.add(this.pack3d = new THREE.Group()); this.arts = {}; }
   syncStock(all) {
     const S = this.state?.stock, D = this.packs, P = this.packed; if (!S || !P) return; const n = id => D[CATALOG[id]?.slot]?.[0] ? S[id]||0 : 0, key = Object.keys(S).map(id => id+n(id)).join(); if (!all && key===this.packKey) return; this.packKey = key;
     const seen = {}; this.packed = P.filter(o => { seen[o.id] = (seen[o.id]||0)+1; if (!all && seen[o.id] <= n(o.id)) return true; seen[o.id]--; o.m.removeFromParent(); o.m.geometry.dispose(); return false; });
     for (const id of Object.keys(S)) for (let k = seen[id]||0; k < n(id); k++) { const [w,h,d] = D[CATALOG[id].slot]; let best = null;
       for (let b=0;b<6;b++) { const L = this.packed.filter(o => o.b===b).sort((p,q) => p.a-q.a), used = L.reduce((t,o) => t+o.w,0); let a = .02; for (const o of L) { if (o.a-a >= w+.022) break; a = o.a+o.w+.022; } if (a+w <= .82 && (!best || used < best.used-.01)) best = { b, a, used }; } /* la travée la moins pleine */
-      if (!best) continue; /* rayonnage plein : le reste est derrière */ const { b, a } = best, br = BRAND[CATALOG[id].brand], s = this.packSide[br.k] ??= new THREE.MeshStandardMaterial({ color:br.bg, roughness:.5 }), m = new THREE.Mesh(carton(w-.002,h,d), [s,boxArt(id,w*1000,h*1000,this.pics[id])]), r = Math.sin(a*31+b*7);
+      if (!best) continue; /* rayonnage plein : le reste est derrière */ const { b, a } = best, br = BRAND[CATALOG[id].brand], s = this.packSide[br.k] ??= new THREE.MeshStandardMaterial({ color:br.bg, roughness:.5 }), m = new THREE.Mesh(carton(w-.002,h,d), [s,this.arts[id]||s]), r = Math.sin(a*31+b*7);
       m.position.set(-4.06+r*.01,[.92,1.41,.43][b>>1]+h/2+.001,(b%2 ? -1.55 : -2.52)+.41-a-w/2); m.rotation.y = Math.PI/2+r*.06; m.castShadow = m.receiveShadow = true; this.pack3d.add(m); this.packed.push({ id, b, a, w, m }); }
+    if (this.mode!=='load') this.cartons();
+  }
+  // La face imprimée d'un carton demande la photo 3D de la pièce : jamais avant le titre, puis une à la fois (2 s d'image figée au démarrage)
+  async cartons() {
+    if (this.imprime) return; this.imprime = true; let o;
+    while ((o = this.packed.find(o => !this.arts[o.id]))) {
+      const { id } = o, [w,h] = this.packs[CATALOG[id].slot]; await new Promise(f => setTimeout(f,30));
+      try { let pic; await this.photo(() => { pic = this.pics[id]; }); await pic?.decode?.(); this.arts[id] = boxArt(id,w*1000,h*1000,pic); } catch (e) { console.warn(e); this.arts[id] = o.m.material[0]; }
+      for (const x of this.packed) if (x.id===id) x.m.material[1] = this.arts[id]; this.stillT = undefined;
+    }
+    this.imprime = false;
   }
   // Objectif hors de l'image : le repère reste au bord, du côté où tourner la tête
   // Quelqu'un entre l'œil et l'objectif : le repère s'effacerait sur son visage ou son ventre comme un autocollant
@@ -212,7 +228,7 @@ class Game {
   load(s) {
     clearTweens(); this.closePanel?.(); this.desk?.isOpen && this.desk.close(); this.won = []; this.wonT = 5; const raw = JSON.stringify(s), lost = []; this.state = migrate(s, lost); this.state.gid ||= gidOf(this.state); if (lost.length) this.damaged(raw, lost.length); clearWall(this.state); this.state.radio.on = false; // silence tant que le joueur n'allume pas la radio
     const g = this.garage, p = this.player; g.renovate(s); this.amb.dress(); setFloor(s.use.floor); p.ground(); this.later = null; p.pos.set(s.player.x,0,s.player.z); p.yaw = s.player.yaw; p.pitch = s.held ? -.3 : Math.max(-1.1,Math.min(.6,s.pitch)); /* on reprend en regardant ce qu’on regardait : le PC porté était hors de l’image, le carton aussi */ p.face = p.yaw+Math.PI; p.fv = 0; /* en 3e personne, il reprenait face à la caméra */ p.setView(s.view); this.viewLabel(); p.blend = s.view==='tp'?1:0; p.busy = false; p.auto = null; p.from = null; p.hands(null); p.avatar.crouch = p.avatar.lean = p.avatar.heel = 0; p.carrying = false; this.lock = false; this.bench.halt(); if (this.bench.active) { this.bench.active = false; this.ui.bench(false); this.ui.spots([]); this.ui.result(null); }
-    scrap(this.view); this.view = null; scrap(this.hv); this.hv = null; this.applySkin(); this.placer.sync(); this.syncPCs(); if (s.build) { this.view = new PCView(s.build); this.scene.add(this.view); this.bench.pose(0); } if (s.held) this.hold(s.held.counted || s.held.order && this.order(s.held)?.kind!=='build' ? this.showTag(new PCView(s.held),s.held) : new PCView(s.held)); /* rechargé PC en main : son post-it (prix, prénom) reste collé */
+    scrap(this.view); this.view = null; scrap(this.hv); this.hv = null; if (this.mode==='load') this.aHabiller = true; /* au démarrage : derrière le titre, où on ne le voit pas */ else { this.aHabiller = false; this.applySkin(); } this.placer.sync(); this.syncPCs(); if (s.build) { this.view = new PCView(s.build); this.scene.add(this.view); this.bench.pose(0); } if (s.held) this.hold(s.held.counted || s.held.order && this.order(s.held)?.kind!=='build' ? this.showTag(new PCView(s.held),s.held) : new PCView(s.held)); /* rechargé PC en main : son post-it (prix, prénom) reste collé */
     this.pallet(); this.syncStock(true); this.syncBox(); this.shop.reset(); this.idleScreen(); g.daylight(s.bilan ? .85 : .1+this.shop.hour()*.75); /* bilan pas encore lu : c'est encore le soir */ this.tune(); this.goals(true); if (this.nus = !this.cast().every(here)) this.need().then(() => this.dress());
   }
   // Partie abîmée : l'original est mis de côté tel quel, et on le dit (après le menu, qui ferme les fenêtres)
