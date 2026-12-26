@@ -22,10 +22,12 @@ function bounds(o, c) {
   return [x0,x1,y0,y1];
 }
 // Les photos sont toutes prêtes dans assets/packs/photos.js (elles étaient refaites en 3D à chaque lancement : des dizaines de secondes de calcul, 80 Mo). Demandées derrière l'écran titre, qui n'en montre aucune.
-let PHOTOS = {}, la = false, demande; const IMG = {}, URL_ = id => `data:image/webp;base64,${PHOTOS[id]}`;
+let PHOTOS = {}, REVES = [], la = false, demande; const IMG = {}, URL_ = id => `data:image/webp;base64,${PHOTOS[id]}`;
 export const photosLa = () => la;
-export const photos = () => demande ??= (async () => { for (let n=0;n<3 && !la;n++) { try { PHOTOS = (await import('../../assets/packs/photos.js'+(n ? '?'+n : ''))).default; break; } catch (e) { console.warn('photos', e); await new Promise(f => setTimeout(f,1500)); } }
+export const photos = () => demande ??= (async () => { for (let n=0;n<3 && !la;n++) { try { const m = await import('../../assets/packs/photos.js'+(n ? '?'+n : '')); PHOTOS = m.default; REVES = m.REVES || []; break; } catch (e) { console.warn('photos', e); await new Promise(f => setTimeout(f,1500)); } }
   await Promise.all(Object.keys(PHOTOS).map(id => new Promise(ok => { const i = IMG[id] = new Image(); i.onload = i.onerror = ok; i.src = URL_(id); }))); la = true; })();
+// Les cinq PC de rêve, encadrés au mur
+export const reves = () => Promise.all(REVES.map(d => { const i = new Image(); i.src = 'data:image/webp;base64,'+d; return i.decode().then(() => i,() => null); }));
 export function makePhotos(r, studio, env, after) {
   let neuf; const secours = id => (neuf ??= studio3d(r,studio,env,after))(id); // pas de photo (produit tout neuf en développement, paquet introuvable) : prise au vol, comme avant
   const vu = {}, thumbs = new Proxy(vu,{ get:(q,id) => !la || !connu.has(id) ? undefined : PHOTOS[id] ? URL_(id) : q[id] ??= secours(id) }), pics = new Proxy({},{ get:(q,id) => !la || !connu.has(id) ? undefined : IMG[id] || (thumbs[id], neuf.pics[id]) });

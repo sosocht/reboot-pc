@@ -23,6 +23,7 @@ export const here = k => arrived.has('m04') && (!k || !PEOPLE.includes(k) || arr
 export const person = k => here(k) ? Promise.resolve() : !PEOPLE.includes(k) ? base() : asked[k] ??= Promise.all([base(),celui(k)]);
 const celui = async k => {
   try { const x = await pack('p_'+k); Object.assign(IMG, x.IMG); cast[k] = { a:x.META, b:bytes(x.DATA).buffer }; const avant = pending; pending = []; personMats(k); const siennes = pending; pending = avant; await Promise.all(siennes); } catch (e) { console.warn('personne', k, e); } arrived.add(k); };
+export const bodied = k => !!cast[k]; // son paquet est vraiment arrivé (sinon : corps de base)
 export const folk = () => Promise.all(PEOPLE.map(person)), everyone = () => PEOPLE.every(here);
 // Pleine qualité : chaque matière déjà posée passe de la version légère à la vraie, une à la fois. Décodée à part, elle ne fige pas l'image
 export async function sharpen(rest) {
